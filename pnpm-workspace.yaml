@@ -1,0 +1,7 @@
+# Projeto de pacote único: este arquivo guarda só a configuração do pnpm.
+
+overrides:
+  '@types/react': 19.3.4
+  '@types/react-dom': 19.3.0
+  undici: ^7.30.1
+  source-map-js: ^1.2.2

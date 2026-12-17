@@ -6,7 +6,5 @@
   "tabWidth": 2,
   "endOfLine": "auto",
   "arrowParens": "always",
-  "plugins": [
-    "prettier-plugin-tailwindcss"
-  ]
+  "plugins": ["prettier-plugin-tailwindcss"]
 }
