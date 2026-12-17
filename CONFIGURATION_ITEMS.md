@@ -55,7 +55,7 @@
   - **Tags**: `v1.0.0`
 
 - **ID**: IC-010
-  - **Descrição**: Arquivo de trava do Bun que garante a consistência das dependências entre desenvolvedores (bun.lock).
+  - **Descrição**: Arquivo de trava do pnpm que garante a consistência das dependências entre desenvolvedores (pnpm-lock.yaml), junto com a configuração do pnpm (pnpm-workspace.yaml).
   - **Repositório**: [GitHub](https://github.com/vander-furtuna/ufc-flow)
   - **Branch padrão**: `master`
   - **Tags**: `v1.0.0`
@@ -109,7 +109,7 @@
   - **Tags**: `v1.0.0`
 
 - **ID**: IC-019
-  - **Descrição**: Arquivos eslint.config.mjs e .prettierrc que definem as regras de qualidade e formatação de código.
+  - **Descrição**: Arquivos .oxlintrc.json, .prettierrc e .prettierignore que definem as regras de qualidade (oxlint) e formatação (Prettier) de código.
   - **Repositório**: [GitHub](https://github.com/vander-furtuna/ufc-flow)
   - **Branch padrão**: `master`
   - **Tags**: `v1.0.0`

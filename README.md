@@ -8,7 +8,6 @@
 
 <p align="center">Acompanhe seu fluxo acadêmico de forma interativa, simule sua grade e visualize seus pré-requisitos na UFC.</p>
 
-
 ## ✅ Sobre o projeto
 
 O **UFC Flow** é uma plataforma web interativa desenvolvida para facilitar a visualização de fluxogramas e matrizes curriculares dos cursos da **Universidade Federal do Ceará (UFC)**. Ela auxilia os discentes a planejarem seu progresso acadêmico, entenderem a malha de pré-requisitos e correquisitos de forma intuitiva, além de simular e montar grades horárias para os semestres seguintes.
@@ -43,47 +42,33 @@ Tecnologias utilizadas no desenvolvimento da plataforma:
 
 ---
 
-## 🍞 Como instalar o Bun
+## 🧰 Ferramentas necessárias
 
-O **Bun** é o runtime e gerenciador de pacotes padrão adotado no UFC Flow. Caso você ainda não o tenha instalado em sua máquina, siga as instruções abaixo:
+O UFC Flow usa **Node.js 26** e o **pnpm 12** como gerenciador de pacotes (a versão exata fica no campo `packageManager` do [package.json](package.json)).
 
-### 🐧 Linux & 🍎 macOS
-Você pode instalar o Bun executando o comando oficial de instalação em seu terminal:
+### Node.js 26
+
+Instale com um gerenciador de versões, como o [fnm](https://github.com/Schniz/fnm):
+
 ```bash
-curl -fsSL https://bun.sh/install | bash
+fnm install 26
+fnm use 26
 ```
-Após a conclusão, recarregue as configurações do terminal ou execute o comando abaixo para carregar as variáveis de ambiente:
+
+### pnpm 12
+
+O Node 26 não traz mais o `corepack`, então instale o pnpm pelo npm:
+
 ```bash
-source ~/.bashrc # ou source ~/.zshrc se usar Zsh
+npm install -g pnpm@12
 ```
 
-### 🪟 Windows
-No Windows, você pode instalar o Bun de diferentes maneiras:
+### 🔍 Verificando a instalação
 
-1. **Via PowerShell (Recomendado)**:
-   Abra o terminal do PowerShell e execute o script oficial de instalação:
-   ```powershell
-   powershell -c "irm bun.sh/install.ps1 | iex"
-   ```
-2. **Via Winget**:
-   ```powershell
-   winget install Oven-Sh.Bun
-   ```
-3. **Via Scoop**:
-   ```powershell
-   scoop install bun
-   ```
-4. **Via Chocolatey**:
-   ```powershell
-   choco install bun
-   ```
-
-### 🔍 Verificando a Instalação
-Para confirmar que o Bun foi instalado corretamente, execute o comando:
 ```bash
-bun --version
+node --version  # v26.x
+pnpm --version  # 12.x
 ```
-O console deve exibir a versão instalada (ex: `1.1.x` ou superior).
 
 ---
 
@@ -94,8 +79,7 @@ Siga as instruções abaixo para executar o projeto localmente.
 ### 1. Pré‑requisitos
 
 - **Git** instalado em sua máquina.
-- **Bun** instalado (veja a seção [Como instalar o Bun](#-como-instalar-o-bun) acima).
-- *Alternativa*: Se preferir rodar com **Node.js** (versão ≥ 18), certifique-se de ter o **pnpm** instalado globalmente (`npm install -g pnpm`).
+- **Node.js 26** e **pnpm 12** (veja a seção [Ferramentas necessárias](#-ferramentas-necessárias) acima).
 
 ---
 
@@ -112,37 +96,34 @@ cd ufc-flow
 
 ### 3. Configurar as variáveis de ambiente
 
-Copie o modelo de variáveis de ambiente [.env.example](file:///c:/Users/furtu/www/react/ufc-flow/.env.example) para criar o seu arquivo local [.env.local](file:///c:/Users/furtu/www/react/ufc-flow/.env.local):
+Copie o modelo de variáveis de ambiente [.env.example](.env.example) para criar o seu arquivo local `.env.local`:
 
 #### 🐧 Linux:
+
 ```bash
 cp .env.example .env.local
 ```
 
 #### 🪟 Windows:
+
 ```powershell
 copy .env.example .env.local
 ```
 
-Abra o arquivo [.env.local](file:///c:/Users/furtu/www/react/ufc-flow/.env.local) e configure os valores necessários. Exemplo básico:
+Abra o arquivo `.env.local` e configure os valores necessários. Exemplo básico:
+
 ```env
 NEXT_PUBLIC_CURRENT_YEAR=2026
 NEXT_PUBLIC_CURRENT_SEMESTER=1
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-> 💡 **Nota**: O arquivo `.env.local` é ignorado pelo Git (conforme definido no [.gitignore](file:///c:/Users/furtu/www/react/ufc-flow/.gitignore)) para proteger suas credenciais e configurações locais.
+> 💡 **Nota**: O arquivo `.env.local` é ignorado pelo Git (conforme definido no [.gitignore](.gitignore)) para proteger suas credenciais e configurações locais.
 
 ---
 
 ### 4. Instalar as dependências
 
-#### 🐧 Linux e 🪟 Windows (com Bun - Recomendado):
-```bash
-bun install
-```
-
-#### 🐧 Linux e 🪟 Windows (com PNPM - Alternativo):
 ```bash
 pnpm install
 ```
@@ -153,12 +134,6 @@ pnpm install
 
 Para rodar o servidor de desenvolvimento local com hot-reload (recarregamento automático):
 
-#### 🐧 Linux e 🪟 Windows (com Bun):
-```bash
-bun run dev
-```
-
-#### 🐧 Linux e 🪟 Windows (com PNPM):
 ```bash
 pnpm dev
 ```
@@ -169,20 +144,9 @@ Acesse [http://localhost:3000](http://localhost:3000) no seu navegador para visu
 
 ### 6. Build e Execução em Produção
 
-Para gerar a build otimizada de produção e iniciar o servidor de alta performance:
+Para gerar a build otimizada de produção e iniciar o servidor:
 
-#### 🐧 Linux e 🪟 Windows (com Bun):
-1. Gerar a build estática otimizada:
-   ```bash
-   bun run build
-   ```
-2. Iniciar o servidor de produção:
-   ```bash
-   bun start
-   ```
-
-#### 🐧 Linux e 🪟 Windows (com PNPM):
-1. Gerar a build estática otimizada:
+1. Gerar a build otimizada:
    ```bash
    pnpm build
    ```
@@ -197,32 +161,34 @@ Por padrão, a aplicação de produção estará disponível em [http://localhos
 
 ## 🛠️ Qualidade de Código & CI (Integração Contínua)
 
-O repositório possui fluxos de validação de qualidade de código automatizados via GitHub Actions (definidos em [.github/workflows/ci.yml](file:///c:/Users/furtu/www/react/ufc-flow/.github/workflows/ci.yml)). Antes de enviar qualquer alteração, é altamente recomendado rodar localmente os seguintes comandos para garantir a conformidade:
+O repositório possui fluxos de validação de qualidade de código automatizados via GitHub Actions (definidos em [.github/workflows/ci.yml](.github/workflows/ci.yml)). Antes de enviar qualquer alteração, rode localmente os mesmos comandos do CI:
 
-1. **Linting (Linter)**: Corrige e avisa sobre desvios nos padrões de estilo de código:
+1. **Formatação (Prettier)**: verifica a formatação de todos os arquivos (`pnpm format` corrige):
    ```bash
-   bun run lint
-   # ou pnpm lint
+   pnpm format:check
    ```
-2. **Typecheck (TypeScript)**: Valida os tipos estáticos de toda a base de código:
+2. **Linting (oxlint)**: avisa sobre desvios nos padrões de código (`pnpm lint:fix` corrige o que for automático):
    ```bash
-   bun x tsc --noEmit
-   # ou pnpm tsc --noEmit
+   pnpm lint
    ```
-3. **Build local**: Verifica se o processo de compilação encerra com sucesso:
+3. **Typecheck (TypeScript 7)**: gera os tipos das rotas do Next.js e valida os tipos de toda a base de código:
    ```bash
-   bun run build
-   # ou pnpm build
+   pnpm typecheck
+   ```
+4. **Build local**: verifica se o processo de compilação encerra com sucesso:
+   ```bash
+   pnpm build
    ```
 
 ---
 
 ## 📄 Gerenciamento de Configuração & Controle de Mudanças
 
-Este projeto segue formalidades rígidas de GCS, documentadas no [PLANO_GERENCIAMENTO_CONFIGURACAO.md](file:///c:/Users/furtu/www/react/ufc-flow/PLANO_GERENCIAMENTO_CONFIGURACAO.md). 
+Este projeto segue formalidades rígidas de GCS, documentadas no [PLANO_GERENCIAMENTO_CONFIGURACAO.md](PLANO_GERENCIAMENTO_CONFIGURACAO.md).
+
 - **Commits**: Seguem a especificação de **Conventional Commits** (ex: `feat(agenda): adiciona popup de detalhes`).
 - **Branches**: Adota o GitFlow simplificado, onde toda mudança entra via Pull Request (PR) na branch `develop` antes de ser congelada e enviada para a branch `master` sob uma tag versionada.
-- **Itens de Configuração (ICs)**: Mapeados detalhadamente no documento [CONFIGURATION_ITEMS.md](file:///c:/Users/furtu/www/react/ufc-flow/CONFIGURATION_ITEMS.md).
+- **Itens de Configuração (ICs)**: Mapeados detalhadamente no documento [CONFIGURATION_ITEMS.md](CONFIGURATION_ITEMS.md).
 
 ---
 

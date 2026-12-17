@@ -1,15 +1,16 @@
 # syntax=docker/dockerfile:1
 
-# Estágio base com Bun
-FROM oven/bun:1-alpine AS base
+# Estágio base: Node 26 + pnpm. O Node 26 não traz mais o corepack, então o
+# pnpm é instalado pelo npm na mesma versão do campo "packageManager".
+FROM node:26-alpine AS base
+RUN apk add --no-cache libc6-compat && npm install -g pnpm@12.29.0
 
 # Estágio 1: Instalação de dependências
 FROM base AS deps
-RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
 
 # Estágio 2: Compilação da aplicação
 FROM base AS builder
@@ -29,10 +30,10 @@ ENV NEXT_PUBLIC_CURRENT_SEMESTER=$NEXT_PUBLIC_CURRENT_SEMESTER
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_ENV=production
 
-RUN bun run build
+RUN pnpm build
 
 # Estágio 3: Imagem final de execução mínima
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

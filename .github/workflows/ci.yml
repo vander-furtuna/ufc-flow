@@ -19,35 +19,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
+      # Usa a versão fixada no campo "packageManager" do package.json
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
 
-      - name: Get Bun cache directory
-        id: bun-cache
-        run: |
-          echo "STORE_PATH=$(bun pm cache)" >> $GITHUB_OUTPUT
-
-      - name: Cache Bun dependencies
-        uses: actions/cache@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          path: ${{ steps.bun-cache.outputs.STORE_PATH }}
-          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-bun-
+          node-version: 26
+          cache: pnpm
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
-      - name: Check Linting
-        run: bun run lint
+      - name: Check formatting (Prettier)
+        run: pnpm format:check
 
-      - name: Generate Types (Next.js)
-        run: bun x next typegen
+      - name: Check linting (oxlint)
+        run: pnpm lint
 
-      - name: Check Types (TypeScript)
-        run: bun x tsc --noEmit
+      - name: Check types (Next.js typegen + TypeScript)
+        run: pnpm typecheck
 
-      - name: Check Build
-        run: bun run build
+      - name: Check build
+        run: pnpm build
