@@ -76,19 +76,15 @@ export function BranchPopup() {
                 value={nature.value}
                 checked={natureFilter.includes(nature.value)}
                 onCheckedChange={handleCheckNature}
-              />
-              <div
-                className="bg h-2 w-4 rounded-full"
-                style={{
-                  background: `linear-gradient(90deg, ${saturate(0.8, lighten(0.15, nature.color))}, ${nature.color})`,
-                }}
-              />
-              <label
-                htmlFor={`${nature.value}-nature`}
-                className="text-center text-sm text-nowrap"
               >
-                {nature.label}
-              </label>
+                <span
+                  className="h-2 w-4 shrink-0 rounded-full"
+                  style={{
+                    background: `linear-gradient(90deg, ${saturate(0.8, lighten(0.15, nature.color))}, ${nature.color})`,
+                  }}
+                />
+                <span className="text-sm text-nowrap">{nature.label}</span>
+              </FilterCheckbox>
             </fieldset>
           ))}
           <div className="h-px w-full bg-slate-200 dark:bg-slate-700" />
@@ -101,19 +97,15 @@ export function BranchPopup() {
                 value={branch.id}
                 checked={branchFilter.includes(branch.id)}
                 onCheckedChange={handleCheckBranch}
-              />
-              <div
-                className="bg h-2 w-4 rounded-full"
-                style={{
-                  background: `linear-gradient(90deg, ${saturate(0.8, lighten(0.15, branch.color))}, ${branch.color})`,
-                }}
-              />
-              <label
-                htmlFor={`${branch.id}-branch`}
-                className="text-center text-sm text-nowrap"
               >
-                {branch.name}
-              </label>
+                <span
+                  className="h-2 w-4 shrink-0 rounded-full"
+                  style={{
+                    background: `linear-gradient(90deg, ${saturate(0.8, lighten(0.15, branch.color))}, ${branch.color})`,
+                  }}
+                />
+                <span className="text-sm text-nowrap">{branch.name}</span>
+              </FilterCheckbox>
             </fieldset>
           ))}
         </div>

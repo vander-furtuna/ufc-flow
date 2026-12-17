@@ -54,9 +54,15 @@ export function AppSearchBar({
   // Fecha menus ao clicar fora
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Element
+      // Popovers dos filtros são renderizados num portal, fora do container
+      const isInsidePortal = target.closest?.(
+        '[data-radix-popper-content-wrapper]',
+      )
       if (
         containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
+        !containerRef.current.contains(target) &&
+        !isInsidePortal
       ) {
         setOptionsMode('closed')
       }
@@ -84,7 +90,9 @@ export function AppSearchBar({
     <div
       ref={containerRef}
       className={cn(
-        'relative flex w-full flex-col items-center justify-center gap-2 sm:w-md',
+        // w-[28rem] em vez de w-md: o tailwind-merge 2 não reconhece w-md e não
+        // deixaria a largura passada em className sobrescrever esta
+        'relative flex w-full flex-col items-center justify-center gap-2 sm:w-[28rem]',
         className,
       )}
     >
@@ -96,7 +104,7 @@ export function AppSearchBar({
       </AnimatePresence>
 
       {/* Barra Principal: Botão de Navegação + Barra de Pesquisa */}
-      <div className="flex w-full gap-1">
+      <div className="flex w-full min-w-0 gap-1">
         {/* Menu de Navegação Modularizado */}
         <NavMenu
           baseHref={baseHref}
@@ -107,7 +115,7 @@ export function AppSearchBar({
         />
 
         {/* Pílula de Pesquisa */}
-        <div className="border-border bg-accent/70 relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full border px-3 shadow-lg backdrop-blur-md transition-all">
+        <div className="border-border bg-accent/70 relative flex h-12 w-full min-w-0 items-center justify-center gap-2 overflow-hidden rounded-full border px-3 shadow-lg backdrop-blur-md transition-all">
           <MagnifyingGlassIcon
             weight="bold"
             className="text-muted-foreground size-5 shrink-0 sm:size-6"
@@ -122,7 +130,7 @@ export function AppSearchBar({
             }}
             value={value}
             type="text"
-            className="placeholder:text-muted-foreground/70 h-full w-full border-0 bg-transparent text-sm outline-hidden transition-all"
+            className="placeholder:text-muted-foreground/70 h-full w-full min-w-0 border-0 bg-transparent text-sm outline-hidden transition-all"
             placeholder={placeholder}
           />
 
