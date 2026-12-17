@@ -3,7 +3,7 @@ import { cva, type VariantProps } from 'class-variance-authority'
 
 import { cn } from '@/lib/utils'
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
-import { CircleNotchIcon } from '@phosphor-icons/react/ssr'
+import { SpinnerIcon } from '@phosphor-icons/react/ssr'
 
 const buttonVariants = cva(
   'inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
@@ -61,7 +61,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {isLoading ? (
-          <CircleNotchIcon weight="bold" className="size-4 animate-spin" />
+          <SpinnerIcon weight="bold" className="size-4 animate-spin" />
         ) : (
           children
         )}

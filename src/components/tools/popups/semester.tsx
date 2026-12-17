@@ -1,9 +1,9 @@
 import SelectSemesterDialog from '@/components/dialogs/select-semester-dialog'
 import { useClass } from '@/contexts/class'
 import {
-  ArrowCounterClockwiseIcon,
+  ArrowsClockwiseIcon,
   CalendarBlankIcon,
-  CircleNotchIcon,
+  SpinnerIcon,
 } from '@phosphor-icons/react'
 
 export function SemesterTool() {
@@ -40,12 +40,12 @@ export function SemesterTool() {
         disabled={isClassLoading}
       >
         {isClassLoading ? (
-          <CircleNotchIcon
+          <SpinnerIcon
             weight="bold"
             className="text-muted-foreground size-4 animate-spin"
           />
         ) : (
-          <ArrowCounterClockwiseIcon weight="bold" className="size-4" />
+          <ArrowsClockwiseIcon weight="bold" className="size-4" />
         )}
       </button>
     </div>

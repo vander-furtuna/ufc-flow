@@ -1,7 +1,7 @@
 import {
   CalendarBlankIcon,
   CaretRightIcon,
-  CircleNotchIcon,
+  SpinnerIcon,
   ClockIcon,
   CopyIcon,
   DownloadSimpleIcon,
@@ -152,7 +152,7 @@ export function Sidebar() {
                   }
                 >
                   {isLoading ? (
-                    <CircleNotchIcon
+                    <SpinnerIcon
                       weight="bold"
                       className="size-4 animate-spin"
                     />
