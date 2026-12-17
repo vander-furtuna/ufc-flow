@@ -35,7 +35,23 @@ class IndexedDBStorage {
   async init(): Promise<void> {
     if (this.db) return
 
-    this.db = await openDB(DB_NAME, DB_VERSION, {
+    try {
+      this.db = await this.openCurrentVersion()
+    } catch (error) {
+      // O banco já está numa versão mais nova (a v2 do UFC Flow usa a 7, no
+      // mesmo domínio, por exemplo em localhost ou num rollback). A versão
+      // nova mantém todas as stores e índices desta; abre como está, sem
+      // upgrade.
+      if (error instanceof DOMException && error.name === 'VersionError') {
+        this.db = await openDB(DB_NAME)
+        return
+      }
+      throw error
+    }
+  }
+
+  private openCurrentVersion(): Promise<IDBPDatabase> {
+    return openDB(DB_NAME, DB_VERSION, {
       upgrade(db, oldVersion, _, transaction) {
         // Remove store antiga se existir (para migração)
         if (oldVersion < 2 && db.objectStoreNames.contains(STORE_NAME)) {
