@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { LightningIcon, ListIcon } from '@phosphor-icons/react'
+import { GearIcon, ListIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Tools } from '@/components/tools/tools'
 import { AnimatePresence, motion } from 'motion/react'
@@ -46,7 +46,7 @@ export function VisualSettings({ className }: { className?: string }) {
         onClick={() => setIsToolsOpen((p) => !p)}
         className="size-8"
       >
-        <LightningIcon
+        <GearIcon
           weight="bold"
           className="data-[state=open]:text-foreground data-[state=closed]:text-foreground/80 size-5 transition-transform data-[state=open]:rotate-90"
           data-state={isToolsOpen ? 'open' : 'closed'}

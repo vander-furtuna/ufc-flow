@@ -1,7 +1,7 @@
 'use client'
 
 import {
-  ArrowCounterClockwiseIcon,
+  ArrowsClockwiseIcon,
   CaretUpDownIcon,
   UserIcon,
 } from '@phosphor-icons/react'
@@ -105,7 +105,7 @@ export function Details({ code }: DetailsProps) {
             disabled={isClassLoading}
             onClick={handleRefreshSubjectInformations}
           >
-            <ArrowCounterClockwiseIcon
+            <ArrowsClockwiseIcon
               weight="bold"
               className={cn('size-4', isClassLoading && 'animate-spin')}
             />
