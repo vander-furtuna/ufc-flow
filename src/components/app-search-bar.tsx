@@ -125,14 +125,14 @@ export function AppSearchBar({
           onSelect={() => setOptionsMode('closed')}
         />
 
-        {/* Pílula de Pesquisa: o Floy (30 px) fica a 8 px da borda em cima, embaixo e
+        {/* Pílula de Pesquisa: o Floy (34 px) fica a 6 px da borda em cima, embaixo e
             à esquerda; a altura continua 48 px. */}
-        <div className="border-border bg-accent/70 relative flex h-12 w-full min-w-0 items-center justify-center gap-2 overflow-hidden rounded-full border pr-3 pl-2 shadow-lg backdrop-blur-md transition-all">
+        <div className="border-border bg-accent/70 relative flex h-12 w-full min-w-0 items-center justify-center gap-2 overflow-hidden rounded-full border pr-3 pl-1.5 shadow-lg backdrop-blur-md transition-all">
           <FloyMini
             state={floy.state}
             look={floy.look}
             pulse={floy.pulse}
-            size={30}
+            size={34}
           />
 
           <input
