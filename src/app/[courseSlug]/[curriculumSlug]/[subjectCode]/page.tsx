@@ -4,7 +4,7 @@ import { useCourse } from '@/contexts/course'
 import { SubjectView } from './components/subject-view'
 import { use, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { FlowLoading } from '@/components/flow-loading'
+import { Floy } from '@/components/floy'
 
 type SubjectPageProps = {
   params: Promise<{
@@ -37,9 +37,12 @@ export default function SubjectPage({ params }: SubjectPageProps) {
           onBack={() => router.back()}
         />
       ) : (
-        <div className="flex h-dvh w-full items-center justify-center">
-          <FlowLoading className="size-20" />
-        </div>
+        <output className="flex h-dvh w-full flex-col items-center justify-center gap-3">
+          <Floy state="pensando" size={96} decorative />
+          <span className="text-muted-foreground text-sm">
+            Buscando a disciplina…
+          </span>
+        </output>
       )}
     </section>
   )

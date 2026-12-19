@@ -39,6 +39,20 @@
     --sidebar-ring: oklch(0.704 0.04 256.788);
 
     --compulsory: #f97316;
+
+    /* Floy, o mascote: as três cores do Flow e o vidro do tema claro */
+    --floy-green: #4ade80;
+    --floy-amber: #fbbf24;
+    --floy-cyan: #22d3ee;
+    --floy-eye: #020618;
+    --floy-glow-opacity: 0.22;
+    --floy-glass-opacity: 0.38;
+    --floy-color-opacity: 0.82;
+    --floy-reflex-opacity: 0.55;
+    --floy-outline: #020618;
+    --floy-outline-opacity: 0.08;
+    --floy-border-opacity: 0.95;
+    --floy-mini-wash: 0.22;
   }
 
   .dark {
@@ -75,6 +89,16 @@
     --sidebar-ring: oklch(0.551 0.027 264.364);
 
     --compulsory: #f97316;
+
+    /* No escuro o vidro quase some e o brilho cresce (Tema=Escuro do Figma) */
+    --floy-glow-opacity: 0.4;
+    --floy-glass-opacity: 0.06;
+    --floy-color-opacity: 0.92;
+    --floy-reflex-opacity: 0.32;
+    --floy-outline: #ffffff;
+    --floy-outline-opacity: 0.1;
+    --floy-border-opacity: 0.3;
+    --floy-mini-wash: 0.12;
   }
 }
 
@@ -148,6 +172,9 @@
   --animate-slow-spin: slow-spin 3s linear infinite;
 
   --color-compulsory: var(--compulsory);
+  --color-floy-green: var(--floy-green);
+  --color-floy-amber: var(--floy-amber);
+  --color-floy-cyan: var(--floy-cyan);
 
   @keyframes border {
     from {
