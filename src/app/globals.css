@@ -52,6 +52,7 @@
     --floy-outline: #020618;
     --floy-outline-opacity: 0.08;
     --floy-border-opacity: 0.95;
+    --floy-mini-wash: 0.22;
   }
 
   .dark {
@@ -97,6 +98,7 @@
     --floy-outline: #ffffff;
     --floy-outline-opacity: 0.1;
     --floy-border-opacity: 0.3;
+    --floy-mini-wash: 0.12;
   }
 }
 
