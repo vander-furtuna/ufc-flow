@@ -8,6 +8,7 @@ import {
   Edge,
   useNodesState,
   useEdgesState,
+  type ReactFlowInstance,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 
@@ -18,6 +19,8 @@ import type { NodeData } from '@/types/node'
 import { BranchViewer } from './branch-viewer'
 import { ModeSelector } from './mode-selector'
 import { SubjectDetailsPainel } from './subject-details-painel'
+import { SubjectFloyTip } from './subject-floy-tip'
+import { findFarthestSubjectPath } from '@/utils/find-subject-path'
 
 const nodeTypes = {
   customSubject: CustomNode,
@@ -49,6 +52,40 @@ export function SubjectView({
   const [activeNodeId, setActiveNodeId] = useState<string | null>(null)
   const [isPersistent, setIsPersistent] = useState(false)
   const [mode, setMode] = useState<HighlightMode>('full')
+
+  // Dica do Floy: caminho mais curto até a disciplina mais distante que esta libera.
+  const pathSuggestion = useMemo(
+    () => findFarthestSubjectPath(subject.id, initialEdges),
+    [subject.id, initialEdges],
+  )
+  const pathTarget = pathSuggestion
+    ? allSubjects.find((s) => s.id === pathSuggestion.targetId)
+    : undefined
+  const [isPathShown, setIsPathShown] = useState(false)
+  const [flow, setFlow] = useState<ReactFlowInstance<Node<NodeData>> | null>(
+    null,
+  )
+
+  const showSuggestedPath = () => {
+    if (!pathSuggestion) return
+    setIsPersistent(false)
+    setActiveNodeId(null)
+    setIsPathShown(true)
+    // Enquadra o caminho, deixando espaço para o painel de detalhes (à
+    // esquerda, em telas largas), o card do Floy e os controles (embaixo).
+    const isWide = window.matchMedia('(min-width: 1024px)').matches
+    void flow?.fitView({
+      nodes: [...pathSuggestion.nodeIds].map((id) => ({ id })),
+      padding: {
+        top: '48px',
+        left: isWide ? '360px' : '24px',
+        right: isWide ? '48px' : '24px',
+        bottom: '280px',
+      },
+      maxZoom: 1,
+      duration: 600,
+    })
+  }
 
   const getDirectNeighbors = useCallback(
     (startNodeId: string) => {
@@ -136,7 +173,11 @@ export function SubjectView({
       const baseEdgeColor = isDark ? '#334155' : '#cbd5e1'
       const dimEdgeColor = isDark ? '#1e293b' : '#e2e8f0'
 
-      if (!nodeId) {
+      // Sem nó em foco, o caminho que o Floy mostrou continua destacado.
+      const showPath = !nodeId && isPathShown && pathSuggestion !== null
+      const focusId = nodeId ?? (showPath ? subject.id : null)
+
+      if (!focusId) {
         setNodes((nds) =>
           nds.map((n) => ({
             ...n,
@@ -160,10 +201,18 @@ export function SubjectView({
         highlightedEdges,
         ancestorNodes,
         descendantNodes,
-      } =
-        mode === 'full'
-          ? getFullDependencyChain(nodeId)
-          : getDirectNeighbors(nodeId)
+      } = showPath
+        ? {
+            highlightedNodes: pathSuggestion.nodeIds,
+            highlightedEdges: pathSuggestion.edgeIds,
+            ancestorNodes: new Set<string>(),
+            descendantNodes: new Set(
+              [...pathSuggestion.nodeIds].filter((id) => id !== subject.id),
+            ),
+          }
+        : mode === 'full'
+          ? getFullDependencyChain(focusId)
+          : getDirectNeighbors(focusId)
 
       setNodes((nds) =>
         nds.map((n) => {
@@ -177,7 +226,7 @@ export function SubjectView({
             ...n,
             data: {
               ...n.data,
-              isNeighbor: isInChain && n.id !== nodeId,
+              isNeighbor: isInChain && n.id !== focusId,
               neighborType,
             },
             style: isInChain
@@ -202,7 +251,16 @@ export function SubjectView({
         }),
       )
     },
-    [mode, getFullDependencyChain, getDirectNeighbors, setNodes, setEdges],
+    [
+      mode,
+      getFullDependencyChain,
+      getDirectNeighbors,
+      setNodes,
+      setEdges,
+      isPathShown,
+      pathSuggestion,
+      subject.id,
+    ],
   )
 
   useEffect(() => {
@@ -252,6 +310,18 @@ export function SubjectView({
 
       <BranchViewer />
 
+      {pathSuggestion && pathTarget && (
+        <SubjectFloyTip
+          key={`${subject.id}:${pathSuggestion.targetId}`}
+          tipId={`caminho:${subject.id}:${pathSuggestion.targetId}`}
+          subjectCode={subject.code}
+          targetName={pathTarget.name}
+          suggestion={pathSuggestion}
+          onShowPath={showSuggestedPath}
+          onClose={() => setIsPathShown(false)}
+        />
+      )}
+
       <ReactFlow
         nodes={nodes}
         edges={edges}
@@ -261,6 +331,7 @@ export function SubjectView({
         onNodeMouseEnter={onNodeMouseEnter}
         onNodeMouseLeave={onNodeMouseLeave}
         onNodeClick={onNodeClick}
+        onInit={setFlow}
         fitView
         minZoom={0.1}
         maxZoom={1.5}

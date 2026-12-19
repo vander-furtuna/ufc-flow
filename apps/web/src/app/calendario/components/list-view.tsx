@@ -1,5 +1,6 @@
 'use client'
 
+import { Floy } from '@/components/floy'
 import { Glow } from '@/components/glow'
 import { useCalendar } from '@/contexts/calendar'
 import { COLORS } from '@/data/colors'
@@ -226,10 +227,19 @@ export function ListView({ search, showImportantEvents }: ListViewProps) {
           })
         ) : (
           <div className="w-full p-8 text-center">
-            <CalendarBlankIcon
-              weight="bold"
-              className="mx-auto mb-4 h-12 w-12 opacity-20"
-            />
+            {isError ? (
+              <Floy
+                state="dormindo"
+                size={88}
+                decorative
+                className="mx-auto mb-3"
+              />
+            ) : (
+              <CalendarBlankIcon
+                weight="bold"
+                className="mx-auto mb-4 h-12 w-12 opacity-20"
+              />
+            )}
             <p className="text-sm text-muted-foreground">
               {isError
                 ? `O calendário de ${calendarYear} ainda não está disponível no site da UFC.`

@@ -1,7 +1,29 @@
 'use client'
 
 import { ArrowLeftIcon, ArrowRightIcon, XIcon } from '@phosphor-icons/react'
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
+
+import { Floy, type FloyState } from '@/components/floy'
+
+/** Tempo que o Floy "fala" cada passo antes de voltar a esperar. */
+const TOUR_SPEAKING_MS = 2200
+
+/**
+ * O Floy narra o tour: dá oi no primeiro passo, comemora no último e, nos
+ * outros, fala um pouco e fica à disposição. Remonta a cada passo (key).
+ */
+function TourFloy({ isFirst, isLast }: { isFirst: boolean; isLast: boolean }) {
+  const initial: FloyState = isFirst ? 'oi' : isLast ? 'pronto' : 'falando'
+  const [state, setState] = useState<FloyState>(initial)
+
+  useEffect(() => {
+    if (initial !== 'falando') return
+    const timer = window.setTimeout(() => setState('ocioso'), TOUR_SPEAKING_MS)
+    return () => window.clearTimeout(timer)
+  }, [initial])
+
+  return <Floy state={state} size={64} decorative />
+}
 
 type MobileLayoutMode = 'balanced' | 'calendar-focus' | 'sidebar-focus'
 
@@ -257,10 +279,17 @@ export function TutorialOverlay({
         className="flex w-[calc(100vw-32px)] max-w-87.5 animate-in flex-col space-y-4 overflow-hidden rounded-lg border bg-background shadow-2xl backdrop-blur-lg duration-300 fade-in slide-in-from-bottom-4 md:w-87.5 dark:bg-background/60"
         style={getTooltipStyle()}
       >
-        <div className="flex items-center justify-between bg-accent/90 px-4 py-3">
-          <h3 className="font-clash text-lg leading-tight font-semibold text-foreground">
-            {step.title}
-          </h3>
+        <div className="flex items-center justify-between gap-3 bg-accent/90 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <TourFloy
+              key={stepIndex}
+              isFirst={stepIndex === 0}
+              isLast={isLastStep}
+            />
+            <h3 className="font-clash text-lg leading-tight font-semibold text-foreground">
+              {step.title}
+            </h3>
+          </div>
           <button
             onClick={onClose}
             className="text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-200"
