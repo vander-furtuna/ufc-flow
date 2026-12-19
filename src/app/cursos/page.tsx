@@ -48,6 +48,7 @@ export default function Home() {
           onChange={setSearchQuery}
           onClear={() => setSearchQuery('')}
           currentNavId="cursos"
+          resultCount={filteredCourses.length}
         />
       </div>
       <div className="to-background pointer-events-none fixed bottom-0 z-49 h-12 w-full bg-linear-to-b from-transparent" />

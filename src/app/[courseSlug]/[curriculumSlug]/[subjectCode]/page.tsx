@@ -37,15 +37,12 @@ export default function SubjectPage({ params }: SubjectPageProps) {
           onBack={() => router.back()}
         />
       ) : (
-        <div
-          role="status"
-          className="flex h-dvh w-full flex-col items-center justify-center gap-3"
-        >
+        <output className="flex h-dvh w-full flex-col items-center justify-center gap-3">
           <Floy state="pensando" size={96} decorative />
           <span className="text-muted-foreground text-sm">
             Buscando a disciplina…
           </span>
-        </div>
+        </output>
       )}
     </section>
   )

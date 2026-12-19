@@ -33,9 +33,7 @@ export function FloyCard({
   const reduceMotion = useReducedMotion()
 
   return (
-    <motion.aside
-      role="status"
-      aria-live="polite"
+    <motion.output
       initial={
         reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.97 }
       }
@@ -56,7 +54,7 @@ export function FloyCard({
           <div className="flex flex-wrap gap-2 pt-0.5">{actions}</div>
         )}
       </div>
-    </motion.aside>
+    </motion.output>
   )
 }
 
