@@ -42,10 +42,15 @@ const EYE_CENTER = { x: 100, y: 98 }
 
 /**
  * As manchas de cor são as do vidro (`FLOY_COLORS`), mas em degradê radial no
- * lugar do desfoque: a cor cheia até perto da metade do raio do Figma e some um
- * pouco além dele (`BLOB_REACH`), como o desfoque do desenho grande.
+ * lugar do desfoque. Vão bem além do raio do Figma (`BLOB_REACH`) e somem aos
+ * poucos desde o centro, para as cores se misturarem em vez de formar zonas.
  */
-const BLOB_REACH = 1.3
+const BLOB_REACH = 1.6
+const BLOB_STOPS = [
+  { offset: 0, opacity: 0.9 },
+  { offset: 0.5, opacity: 0.55 },
+  { offset: 1, opacity: 0 },
+]
 const BLOB_COLORS = [
   { key: 'cyan', color: 'var(--floy-cyan)' },
   { key: 'green', color: 'var(--floy-green)' },
@@ -122,9 +127,13 @@ export function FloyMini({
           </linearGradient>
           {BLOB_COLORS.map(({ key, color }) => (
             <radialGradient key={key} id={`${gradientId}-${key}`}>
-              <stop offset="0" style={{ stopColor: color }} />
-              <stop offset="0.4" style={{ stopColor: color }} />
-              <stop offset="1" style={{ stopColor: color, stopOpacity: 0 }} />
+              {BLOB_STOPS.map(({ offset, opacity }) => (
+                <stop
+                  key={offset}
+                  offset={offset}
+                  style={{ stopColor: color, stopOpacity: opacity }}
+                />
+              ))}
             </radialGradient>
           ))}
           <clipPath id={`${gradientId}-body`}>
@@ -172,6 +181,15 @@ export function FloyMini({
                 />
               ))}
           </motion.g>
+
+          {/* Película branca, como o preenchimento do vidro: tira a saturação. */}
+          <rect
+            x="0"
+            y="0"
+            width="200"
+            height="200"
+            style={{ fill: '#ffffff', fillOpacity: 'var(--floy-mini-wash)' }}
+          />
         </g>
 
         <g transform={eyeTransform}>
