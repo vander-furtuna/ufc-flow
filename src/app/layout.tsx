@@ -7,6 +7,7 @@ import { DM_Mono, Geist, Outfit } from 'next/font/google'
 
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
+import { FloyIntroDialog } from '@/components/floy'
 
 import { AppProvider } from './app-provider'
 
@@ -182,6 +183,7 @@ export default function RootLayout({
               {children}
             </main>
             <Toaster />
+            <FloyIntroDialog />
           </ThemeProvider>
         </AppProvider>
       </body>

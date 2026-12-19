@@ -32,3 +32,16 @@ export function dismissFloyTip(tipId: string): void {
     JSON.stringify(dismissed.slice(-MAX_DISMISSED)),
   )
 }
+
+// Apresentação "Conheça o Floy": aparece uma vez, depois do update que trouxe o
+// mascote. Mudar a versão faz ela aparecer de novo para todo mundo.
+const FLOY_INTRO_KEY = 'floy-intro-seen'
+const FLOY_INTRO_VERSION = '1'
+
+export function hasSeenFloyIntro(): boolean {
+  return getFromLocalStorage(FLOY_INTRO_KEY) === FLOY_INTRO_VERSION
+}
+
+export function markFloyIntroSeen(): void {
+  setToLocalStorage(FLOY_INTRO_KEY, FLOY_INTRO_VERSION)
+}

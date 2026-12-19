@@ -38,6 +38,11 @@ export type FloyProps = {
   decorative?: boolean
   /** Rótulo para leitores de tela. Padrão: "Floy, <estado>". */
   label?: string
+  /**
+   * Desfoca o que está atrás do vidro. Desligue sobre fundo liso: em tamanhos
+   * grandes, algumas GPUs ignoram o recorte e desfocam um quadrado em volta.
+   */
+  blurBackdrop?: boolean
   className?: string
 }
 
@@ -46,6 +51,7 @@ export function Floy({
   size = 96,
   decorative = false,
   label,
+  blurBackdrop = true,
   className,
 }: FloyProps) {
   const a11y = decorative
@@ -67,7 +73,7 @@ export function Floy({
       data-floy-state={state}
       {...a11y}
     >
-      <FloyGlassBody state={state} size={size} />
+      <FloyGlassBody state={state} size={size} blurBackdrop={blurBackdrop} />
     </div>
   )
 }
@@ -175,7 +181,15 @@ function useBlob(initial: { cx: number; cy: number; r: number }) {
   return useMemo(() => ({ x, y, r }), [x, y, r])
 }
 
-function FloyGlassBody({ state, size }: { state: FloyState; size: number }) {
+function FloyGlassBody({
+  state,
+  size,
+  blurBackdrop,
+}: {
+  state: FloyState
+  size: number
+  blurBackdrop: boolean
+}) {
   const reduceMotion = useReducedMotion() ?? false
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const ids = {
@@ -299,20 +313,22 @@ function FloyGlassBody({ state, size }: { state: FloyState; size: number }) {
   return (
     <motion.div className="absolute inset-0" initial={false} animate={gesture}>
       {/* Vidro: desfoca o que está atrás, recortado no formato do corpo. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-0 left-0 origin-top-left"
-        style={{
-          width: FLOY_VIEWBOX,
-          height: FLOY_VIEWBOX,
-          transform: `scale(${scale})`,
-        }}
-      >
-        <motion.div
-          className="size-full backdrop-blur-[8px]"
-          style={{ clipPath: glassClip }}
-        />
-      </div>
+      {blurBackdrop ? (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-0 left-0 origin-top-left"
+          style={{
+            width: FLOY_VIEWBOX,
+            height: FLOY_VIEWBOX,
+            transform: `scale(${scale})`,
+          }}
+        >
+          <motion.div
+            className="size-full backdrop-blur-[8px]"
+            style={{ clipPath: glassClip }}
+          />
+        </div>
+      ) : null}
 
       <svg
         aria-hidden
