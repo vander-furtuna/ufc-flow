@@ -29,6 +29,7 @@ import { useClass } from '@/contexts/class'
 import { useCourse } from '@/contexts/course'
 
 import { checkPrerequisites } from '@/utils/check-prerequesites'
+import { FloyIcon } from '@/components/floy'
 
 type SelectedSubjectDialogProps = ComponentProps<typeof Dialog> & {
   subject: Subject
@@ -95,6 +96,13 @@ export function SelectedSubjectDialog({
 
   const hasNoClasses =
     !scheduleInfo?.classes || scheduleInfo.classes.length === 0
+
+  // O Floy sugere, nas turmas em conflito, uma turma da mesma disciplina que cabe.
+  const fittingClass = scheduleInfo?.classes.find(
+    (classItem) =>
+      classItem.sectionId !== currentScheduledClass?.sectionId &&
+      checkTimeConflict(classItem, otherScheduleClasses).length === 0,
+  )
 
   return (
     <Dialog {...props} open={isOpen} onOpenChange={setIsOpen}>
@@ -233,6 +241,21 @@ export function SelectedSubjectDialog({
                               .map((c) => capitalizeWords(c.name))
                               .join(', ')}
                           </span>
+                        </div>
+                      )}
+                      {hasConflict && !isCurrentClass && fittingClass && (
+                        <div className="flex w-full flex-wrap items-center gap-2 rounded-xl bg-background/60 px-2.5 py-2 text-xs">
+                          <FloyIcon size={20} aria-hidden />
+                          <span className="flex-1 text-foreground/90">
+                            A turma {fittingClass.sectionId} cabe na sua agenda.
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleAddClass(fittingClass)}
+                            className="rounded-full bg-primary px-3 py-1 font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+                          >
+                            Usar turma {fittingClass.sectionId}
+                          </button>
                         </div>
                       )}
                     </div>

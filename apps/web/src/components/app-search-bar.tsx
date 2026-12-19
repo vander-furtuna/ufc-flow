@@ -1,16 +1,14 @@
 'use client'
 
-import {
-  FunnelSimpleIcon,
-  MagnifyingGlassIcon,
-  XIcon,
-} from '@phosphor-icons/react'
+import { FunnelSimpleIcon, XIcon } from '@phosphor-icons/react'
 import { useState, useRef, useEffect, type ReactNode } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { Glow } from './glow'
 import { ToolBar } from './toolbar'
 import { isInsideNavPortal, NavMenu } from './nav-menu'
 import { cn } from '@/lib/utils'
+import { FloyMini } from '@/components/floy'
+import { useSearchFloy } from '@/hooks/use-search-floy'
 
 export type AppSearchBarProps = {
   placeholder?: string
@@ -25,6 +23,8 @@ export type AppSearchBarProps = {
   onFilterClick?: () => void
   className?: string
   glowColor?: string
+  /** Quantos resultados a busca achou; com 0, o Floy da barra faz "ops". */
+  resultCount?: number
 }
 
 export function AppSearchBar({
@@ -40,12 +40,23 @@ export function AppSearchBar({
   onFilterClick,
   className,
   glowColor = '#22d3ee',
+  resultCount,
 }: AppSearchBarProps) {
   const containerRef = useRef<HTMLDivElement>(null)
 
   const [optionsMode, setOptionsMode] = useState<'filters' | 'nav' | 'closed'>(
     'closed',
   )
+  const [isFocused, setIsFocused] = useState(false)
+
+  // O Floy fica no lugar da lupa e reage à busca, aos filtros e à rolagem.
+  const floy = useSearchFloy({
+    value,
+    isFocused,
+    isFiltering: optionsMode === 'filters',
+    isFilterActive,
+    resultCount,
+  })
 
   const handleSelectMode = (mode: 'filters' | 'nav' | 'closed') => {
     setOptionsMode((prev) => (prev === mode ? 'closed' : mode))
@@ -107,20 +118,29 @@ export function AppSearchBar({
           onSelect={() => setOptionsMode('closed')}
         />
 
-        {/* Pílula de Pesquisa */}
-        <div className="relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full border border-border bg-accent/70 px-3 shadow-lg backdrop-blur-md transition-all">
-          <MagnifyingGlassIcon
-            weight="bold"
-            className="size-5 shrink-0 text-muted-foreground sm:size-6"
+        {/* Pílula de Pesquisa: o Floy (34 px) fica a 6 px da borda em cima, embaixo e
+            à esquerda; a altura continua 48 px. */}
+        <div className="relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full border border-border bg-accent/70 pr-3 pl-1.5 shadow-lg backdrop-blur-md transition-all">
+          <FloyMini
+            state={floy.state}
+            look={floy.look}
+            pulse={floy.pulse}
+            size={34}
           />
 
           <input
-            onChange={(e) => onChange(e.target.value)}
+            onChange={(e) => {
+              onChange(e.target.value)
+              floy.onType(e.target.value)
+            }}
             onFocus={() => {
+              setIsFocused(true)
               if (optionsMode === 'nav') {
                 setOptionsMode('closed')
               }
             }}
+            onBlur={() => setIsFocused(false)}
+            aria-label={placeholder}
             value={value}
             type="text"
             className="h-full w-full border-0 bg-transparent text-sm outline-hidden transition-all placeholder:text-muted-foreground/70"

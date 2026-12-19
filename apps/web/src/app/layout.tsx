@@ -7,6 +7,7 @@ import localFont from 'next/font/local'
 import { DM_Mono, Geist, Outfit } from 'next/font/google'
 
 import { BetaBanner, betaFeedbackUrl } from '@/components/beta-banner'
+import { FloyIntroDialog } from '@/components/floy'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 
@@ -204,6 +205,7 @@ export default async function RootLayout({
               {children}
             </main>
             <Toaster />
+            <FloyIntroDialog />
           </ThemeProvider>
         </AppProvider>
       </body>
