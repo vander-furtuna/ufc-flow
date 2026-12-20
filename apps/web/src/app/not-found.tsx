@@ -1,3 +1,4 @@
+import { Floy } from '@/components/floy'
 import { Header } from '@/components/header'
 import { Button } from '@/components/ui/button'
 import Link from 'next/link'
@@ -9,6 +10,7 @@ export default function NotFound() {
         <Header />
 
         <article className="flex w-full flex-col items-center justify-center gap-8">
+          <Floy state="ops" size={180} decorative className="-mb-4" />
           <div className="flex flex-col items-center justify-center">
             <h1 className="font-clash text-7xl font-semibold text-foreground uppercase">
               404
