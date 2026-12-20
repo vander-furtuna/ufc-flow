@@ -1,9 +1,10 @@
 'use client'
 
-import { TargetIcon } from '@phosphor-icons/react'
+import { TargetIcon, TrendUpIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 
 import { FloyMini, type FloyState } from '@/components/floy'
+import { Slider } from '@/components/ui/slider'
 import {
   MAX_PERIOD_WEIGHT,
   periodWeight,
@@ -15,7 +16,9 @@ import type { IraBreakdown } from '@/types/academic-record'
 
 import { CountUp } from './count-up'
 
-const WORKLOAD_STEPS = [192, 256, 320, 384, 448, 512]
+const WORKLOAD_MIN = 192
+const WORKLOAD_MAX = 512
+const WORKLOAD_STEP = 64
 
 /** Quanto preciso tirar no próximo semestre para chegar ao IRA que eu quero? */
 export function IraSimulator({ breakdown }: { breakdown: IraBreakdown }) {
@@ -52,41 +55,47 @@ export function IraSimulator({ breakdown }: { breakdown: IraBreakdown }) {
         </p>
       </header>
 
-      <label className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1">
         <span className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">IRA que eu quero</span>
+          <span id="ira-target-label" className="text-muted-foreground">
+            IRA que eu quero
+          </span>
           <span className="text-foreground font-semibold tabular-nums">
             {formatIra(target, 2)}
           </span>
         </span>
-        <input
-          type="range"
+        <Slider
+          aria-labelledby="ira-target-label"
+          size="m"
+          icon={TrendUpIcon}
           min={Math.max(0, Math.floor(current) - 1)}
           max={10}
           step={0.05}
           value={target}
-          onChange={(event) => setTarget(Number(event.target.value))}
-          className="accent-foreground w-full"
+          onValueChange={setTarget}
+          formatValue={(v) => formatIra(v, 2)}
         />
-      </label>
+      </div>
 
-      <div className="flex flex-col gap-2">
-        <span className="text-muted-foreground text-sm">
-          Carga horária do semestre
+      <div className="flex flex-col gap-1">
+        <span className="flex items-center justify-between text-sm">
+          <span id="ira-workload-label" className="text-muted-foreground">
+            Carga horária do semestre
+          </span>
+          <span className="text-foreground font-semibold tabular-nums">
+            {workload} h
+          </span>
         </span>
-        <div className="flex flex-wrap gap-1.5">
-          {WORKLOAD_STEPS.map((hours) => (
-            <button
-              key={hours}
-              type="button"
-              aria-pressed={workload === hours}
-              onClick={() => setWorkload(hours)}
-              className="border-border text-muted-foreground hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background rounded-full border px-2.5 py-1 text-xs font-medium tabular-nums transition-colors"
-            >
-              {hours} h
-            </button>
-          ))}
-        </div>
+        <Slider
+          aria-labelledby="ira-workload-label"
+          min={WORKLOAD_MIN}
+          max={WORKLOAD_MAX}
+          step={WORKLOAD_STEP}
+          showStops
+          value={workload}
+          onValueChange={setWorkload}
+          formatValue={(v) => `${v} h`}
+        />
       </div>
 
       <div className="bg-background/70 border-border/70 flex items-center gap-3 rounded-2xl border p-3">
