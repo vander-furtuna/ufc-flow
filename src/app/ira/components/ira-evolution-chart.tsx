@@ -290,27 +290,30 @@ export function IraEvolutionChart({
         </AnimatePresence>
       </div>
 
-      <table className="sr-only">
-        <caption>IRA acumulado e média por semestre</caption>
-        <thead>
-          <tr>
-            <th>Semestre</th>
-            <th>Peso</th>
-            <th>Média do semestre</th>
-            <th>IRA acumulado</th>
-          </tr>
-        </thead>
-        <tbody>
-          {semesters.map((s) => (
-            <tr key={s.period}>
-              <td>{s.period}</td>
-              <td>{s.weight}</td>
-              <td>{formatGrade(s.mean)}</td>
-              <td>{formatIra(s.cumulativeIra)}</td>
+      {/* sr-only no wrapper: uma <table> ignora a largura de 1 px e vaza. */}
+      <div className="sr-only">
+        <table>
+          <caption>IRA acumulado e média por semestre</caption>
+          <thead>
+            <tr>
+              <th>Semestre</th>
+              <th>Peso</th>
+              <th>Média do semestre</th>
+              <th>IRA acumulado</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {semesters.map((s) => (
+              <tr key={s.period}>
+                <td>{s.period}</td>
+                <td>{s.weight}</td>
+                <td>{formatGrade(s.mean)}</td>
+                <td>{formatIra(s.cumulativeIra)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   )
 }
