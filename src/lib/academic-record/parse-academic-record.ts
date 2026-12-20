@@ -41,8 +41,10 @@ const MARKS: Record<string, ComponentMark> = {
 
 const CODE = String.raw`[A-Z]{2,6}\d{3,5}[A-Z]?`
 
+// Nomes longos quebram em várias linhas, e uma delas pode cair na altura da
+// linha da disciplina, entre o código e a carga horária (grupo 4).
 const ROW = new RegExp(
-  String.raw`^(\d{4}\.\d)\s+(?:([*e&#@§])\s+)?(${CODE})\s+(\d+(?:[.,]\d+)?)\s+(\S+)\s+(\S+)\s+(\S+)\s+(.+)$`,
+  String.raw`^(\d{4}\.\d)\s+(?:([*e&#@§])\s+)?(${CODE})\s+(?:([^\d\s].*?)\s+)??(\d+(?:[.,]\d+)?)\s+(\S+)\s+(\S+)\s+(\S+)\s+(.+)$`,
 )
 
 const PENDING_ROW = new RegExp(String.raw`^(${CODE})\s+(.+?)\s+(\d+)\s*h$`)
@@ -164,8 +166,18 @@ export function parseAcademicRecord(lines: PdfLine[]): AcademicRecord {
     const row = rowText.match(ROW)
     if (row) {
       inPending = false
-      const [, period, rawMark, code, ch, classGroup, freq, rawGrade, rest] =
-        row
+      const [
+        ,
+        period,
+        rawMark,
+        code,
+        inlineName,
+        ch,
+        classGroup,
+        freq,
+        rawGrade,
+        rest,
+      ] = row
       const status = rest
         .replace(/\s*(Docente|Orienta[çc][ãa]o|Coorienta)\S*\s*:.*$/i, '')
         .trim()
@@ -174,7 +186,11 @@ export function parseAcademicRecord(lines: PdfLine[]): AcademicRecord {
       components.push({
         period,
         code,
-        name: nameBuffer.join(' ').replace(/\s+/g, ' ').trim() || code,
+        name:
+          [...nameBuffer, inlineName ?? '']
+            .join(' ')
+            .replace(/\s+/g, ' ')
+            .trim() || code,
         workload: toNumber(ch) ?? 0,
         classGroup: classGroup === '--' ? null : classGroup,
         attendance: toNumber(freq),
