@@ -1,6 +1,7 @@
 import {
   CalendarCheckIcon,
   CalendarDotsIcon,
+  ChartLineUpIcon,
   ForkKnifeIcon,
   GraduationCapIcon,
   SquaresFourIcon,
@@ -48,5 +49,11 @@ export const navItems: NavItem[] = [
     label: 'Calendário Acadêmico',
     icon: <CalendarDotsIcon weight="bold" className="size-6 text-inherit" />,
     href: () => '/calendario',
+  },
+  {
+    id: 'ira',
+    label: 'Meu IRA',
+    icon: <ChartLineUpIcon weight="bold" className="size-6 text-inherit" />,
+    href: () => '/ira',
   },
 ]
