@@ -1,5 +1,6 @@
 import {
   CalendarCheckIcon,
+  ChartLineUpIcon,
   ChatCircleIcon,
   CalendarDotsIcon,
   ForkKnifeIcon,
@@ -90,6 +91,13 @@ export const navItems: NavItem[] = [
     href: () => '/minha-area',
     group: 'ufc',
     requiresLogin: true,
+  },
+  {
+    id: 'ira',
+    label: 'Meu IRA',
+    icon: <ChartLineUpIcon weight="bold" className="size-6 text-inherit" />,
+    href: () => '/ira',
+    group: 'ufc',
   },
   {
     id: 'restaurante',

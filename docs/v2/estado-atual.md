@@ -241,6 +241,9 @@ A `main` foi apagada no remoto (D20). As branches já mescladas ficam por enquan
 - **Fase 12 — PR 12.2, avaliação no web** (branch `feature/fase-12-avaliacao-web`):
   - Painel da disciplina na grade com as abas Detalhes, Avaliações e Discussões (mockups `Disciplina-Avaliacao` e `Mobile-Disciplina`): médias com a distribuição ao expandir, "Sua avaliação" com notas de 1 a 5 e o caminho para quem ainda não pode avaliar (D97).
   - Admin › Critérios de avaliação: criar, editar, desativar e ordenar.
+- **Meu IRA** (branch `feature/meu-ira`, D104), igual ao da v1:
+  - `/ira`: envio do PDF do histórico do SIGAA, animação do cálculo com o Floy, painel com IRA, observações do Floy, indicadores, evolução por semestre, distribuição das notas, simulador de meta e semestres com busca; "Meu IRA" no menu.
+  - Regras no `academic-core` (`ira/`), com testes sobre um histórico fictício; `Slider` novo em `components/ui`.
 - **Modelagem v2 fechada** ([modelagem.md](modelagem.md)), com 97 decisões (D1–D97) e 11 lacunas resolvidas (L1–L11).
 - **39 telas desenhadas** para desktop, mobile e extensão ([telas.md](telas.md)).
 
