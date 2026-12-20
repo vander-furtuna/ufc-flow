@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { TRANSCRIPT_LINES } from './fixtures'
+import { TRANSCRIPT_LINES } from '../__fixtures__/sigaa-transcript-lines'
 import {
   AcademicRecordParseError,
   classifyComponent,

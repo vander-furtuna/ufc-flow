@@ -11,7 +11,7 @@ import {
   projectIra,
   requiredMean,
 } from './calculate-ira'
-import { TRANSCRIPT_LINES } from './fixtures'
+import { TRANSCRIPT_LINES } from '../__fixtures__/sigaa-transcript-lines'
 import { parseAcademicRecord } from './parse-academic-record'
 import type { AcademicComponent, AcademicRecord } from './types'
 

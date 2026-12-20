@@ -1,6 +1,6 @@
 // Histórico fictício no formato das linhas que o pdf.js monta a partir do PDF
 // do SIGAA. Nunca use históricos reais aqui: eles trazem dados pessoais.
-import type { PdfLine } from './parse-academic-record'
+import type { PdfLine } from '../ira/parse-academic-record'
 
 const at =
   (x: number) =>
