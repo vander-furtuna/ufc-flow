@@ -24,6 +24,7 @@ import { formatGrade, formatIra } from '@/lib/academic-record/insights'
 import { cn } from '@/lib/utils'
 import { capitalizeWords } from '@/utils/capitalize-words'
 import type { AcademicComponent, AcademicRecord } from '@/types/academic-record'
+import { headlineIra } from '@/lib/academic-record/calculate-ira'
 
 /** Duração total da passagem dos cards, qualquer que seja o tamanho do histórico. */
 const TOTAL_MS = 6200
@@ -106,7 +107,11 @@ type CalculationStageProps = {
 export function CalculationStage({ record, onDone }: CalculationStageProps) {
   const reduceMotion = useReducedMotion() ?? false
   const steps = useMemo(() => buildSteps(record), [record])
-  const finalIra = useMemo(() => calculateIra(record).ira, [record])
+  // Para formados, o resultado é o IRA final do SIGAA (veja isGraduated).
+  const finalIra = useMemo(
+    () => headlineIra(record, calculateIra(record)),
+    [record],
+  )
   const stepMs = Math.min(
     MAX_STEP_MS,
     Math.max(MIN_STEP_MS, TOTAL_MS / Math.max(steps.length, 1)),
@@ -153,7 +158,7 @@ export function CalculationStage({ record, onDone }: CalculationStageProps) {
       aria-live="polite"
       aria-label={
         isFinished
-          ? `Cálculo pronto. Próximo IRA: ${formatIra(finalIra)}`
+          ? `Cálculo pronto. IRA: ${formatIra(finalIra)}`
           : 'Calculando seu IRA'
       }
       className="bg-background/85 fixed inset-0 z-[60] flex flex-col items-center justify-center overflow-hidden px-4 backdrop-blur-xl"

@@ -13,6 +13,7 @@ import { countedComponents } from '@/lib/academic-record/insights'
 import type { AcademicRecord, IraBreakdown } from '@/types/academic-record'
 
 import { CountUp } from './count-up'
+import { isGraduated } from '@/lib/academic-record/calculate-ira'
 
 type Tile = {
   id: string
@@ -39,9 +40,14 @@ export function KpiTiles({
     (c) => c.treatment === 'failed-attendance',
   ).length
   const locked = record.components.filter((c) => c.treatment === 'locked')
+  // O histórico de quem colou grau não mostra reprovações nem trancamentos.
+  const graduated = isGraduated(record)
 
   const total = record.totalWorkload
-  const done = total ? total.completed / Math.max(total.required, 1) : null
+  // Quem cursou mais que o exigido (optativas a mais) fica em 100%.
+  const done = total
+    ? Math.min(1, total.completed / Math.max(total.required, 1))
+    : null
 
   const tiles: Tile[] = [
     ...(total && done !== null
@@ -70,9 +76,10 @@ export function KpiTiles({
       icon: XCircleIcon,
       label: 'Reprovações',
       value: failed.length,
-      format: (v) => String(Math.round(v)),
-      hint:
-        failed.length === 0
+      format: (v) => (graduated ? '—' : String(Math.round(v))),
+      hint: graduated
+        ? 'não aparecem no histórico de formado'
+        : failed.length === 0
           ? 'nenhuma até aqui'
           : byAttendance > 0
             ? `${byAttendance} por falta`

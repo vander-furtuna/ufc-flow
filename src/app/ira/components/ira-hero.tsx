@@ -1,10 +1,11 @@
 'use client'
 
 import {
-  InfoIcon,
+  GraduationCapIcon,
   SealCheckIcon,
   TrendDownIcon,
   TrendUpIcon,
+  WarningIcon,
 } from '@phosphor-icons/react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
@@ -22,6 +23,7 @@ import { capitalizeWords } from '@/utils/capitalize-words'
 import type { AcademicRecord, IraBreakdown } from '@/types/academic-record'
 
 import { CountUp } from './count-up'
+import { headlineIra, isGraduated } from '@/lib/academic-record/calculate-ira'
 
 const close = (a: number | null, b: number | null) =>
   a !== null && b !== null && Math.abs(Number(a.toFixed(4)) - b) < 0.00006
@@ -35,9 +37,13 @@ export function IraHero({
 }) {
   const reduceMotion = useReducedMotion()
   const official = record.officialIra
+  const graduated = isGraduated(record)
+  const headline = headlineIra(record, breakdown)
   // O SIGAA ainda não somou o último semestre: o nosso número é o próximo IRA.
   const isAhead =
-    close(breakdown.previousIra, official) && !close(breakdown.ira, official)
+    !graduated &&
+    close(breakdown.previousIra, official) &&
+    !close(breakdown.ira, official)
   const delta =
     official !== null && breakdown.ira !== null ? breakdown.ira - official : 0
   const isUp = delta > 0
@@ -45,11 +51,14 @@ export function IraHero({
   const [floyState, setFloyState] = useState<FloyState>('pronto')
   useEffect(() => {
     const timeout = setTimeout(
-      () => setFloyState(isAhead && !isUp ? 'ouvindo' : 'ocioso'),
+      () =>
+        setFloyState(
+          graduated ? 'pronto' : isAhead && !isUp ? 'ouvindo' : 'ocioso',
+        ),
       2200,
     )
     return () => clearTimeout(timeout)
-  }, [isAhead, isUp])
+  }, [graduated, isAhead, isUp])
 
   return (
     <motion.section
@@ -77,13 +86,17 @@ export function IraHero({
 
         <div className="flex flex-col gap-1">
           <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-            {isAhead ? 'Seu próximo IRA' : 'Seu IRA Individual'}
+            {graduated
+              ? 'Seu IRA final'
+              : isAhead
+                ? 'Seu próximo IRA'
+                : 'Seu IRA Individual'}
           </p>
           <p className="font-clash text-foreground text-6xl leading-none font-semibold tracking-tight tabular-nums sm:text-7xl">
-            {breakdown.ira === null ? (
+            {headline === null ? (
               '—'
             ) : (
-              <CountUp value={breakdown.ira} format={(v) => formatIra(v)} />
+              <CountUp value={headline} format={(v) => formatIra(v)} />
             )}
           </p>
         </div>
@@ -106,7 +119,22 @@ export function IraHero({
             </span>
           )}
 
-          {breakdown.matchesOfficial ? (
+          {graduated && official !== null ? (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <span className="bg-floy-green/20 text-foreground flex cursor-help items-center gap-1.5 rounded-full px-2.5 py-1 font-medium">
+                  <GraduationCapIcon className="size-3.5" />
+                  Curso concluído · valor do SIGAA
+                </span>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-64">
+                Depois da colação de grau, o histórico só lista aprovações e
+                aproveitamentos: as reprovações somem do PDF, mas continuam no
+                IRA. Por isso o Flow mostra o IRA impresso. Só com as
+                disciplinas listadas, a conta daria {formatIra(breakdown.ira)}.
+              </TooltipContent>
+            </Tooltip>
+          ) : breakdown.matchesOfficial ? (
             <Tooltip>
               <TooltipTrigger asChild>
                 <span className="bg-accent text-foreground flex cursor-help items-center gap-1.5 rounded-full px-2.5 py-1 font-medium">
@@ -123,15 +151,15 @@ export function IraHero({
           ) : official !== null ? (
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="bg-accent text-muted-foreground flex cursor-help items-center gap-1.5 rounded-full px-2.5 py-1 font-medium">
-                  <InfoIcon className="size-3.5" />
-                  SIGAA: {formatIra(official)}
+                <span className="bg-floy-amber/25 text-foreground flex cursor-help items-center gap-1.5 rounded-full px-2.5 py-1 font-medium">
+                  <WarningIcon className="size-3.5" />
+                  Não bateu com o SIGAA ({formatIra(official)})
                 </span>
               </TooltipTrigger>
               <TooltipContent className="max-w-64">
-                O valor do SIGAA é diferente do calculado. Isso acontece quando
-                há componentes com regra especial (por exemplo, disciplinas
-                anuais ou notas alteradas depois da emissão).
+                Com as disciplinas do PDF, a conta dá outro valor. Pode haver
+                componente com regra especial (como disciplina anual) ou nota
+                alterada depois da emissão. Na dúvida, vale o IRA do SIGAA.
               </TooltipContent>
             </Tooltip>
           ) : null}

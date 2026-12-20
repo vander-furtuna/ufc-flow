@@ -7,7 +7,12 @@ import type {
   IraBreakdown,
 } from '@/types/academic-record'
 
-import { iraGrade, MAX_PERIOD_WEIGHT } from './calculate-ira'
+import {
+  headlineIra,
+  iraGrade,
+  isGraduated,
+  MAX_PERIOD_WEIGHT,
+} from './calculate-ira'
 
 export type InsightTone = 'good' | 'neutral' | 'attention'
 
@@ -71,9 +76,20 @@ export function buildInsights(
   const insights: Insight[] = []
   const graded = breakdown.semesters.filter((s) => s.mean !== null)
   const counted = countedComponents(record)
+  const graduated = isGraduated(record)
+
+  if (graduated) {
+    const finalIra = headlineIra(record, breakdown)
+    insights.push({
+      id: 'graduated',
+      tone: 'good',
+      title: 'Curso concluído',
+      body: `${finalIra === null ? 'Parabéns pela formatura!' : `Seu IRA final é ${formatIra(finalIra)}.`} Depois da colação de grau, o histórico só lista aprovações e aproveitamentos, então os gráficos mostram só essas disciplinas.`,
+    })
+  }
 
   // Tendência do próximo IRA em relação ao que o SIGAA mostra hoje.
-  if (breakdown.ira !== null && breakdown.previousIra !== null) {
+  if (!graduated && breakdown.ira !== null && breakdown.previousIra !== null) {
     const delta = breakdown.ira - breakdown.previousIra
     const last = breakdown.lastGradedPeriod
     if (Math.abs(delta) >= 0.0001) {
@@ -100,21 +116,22 @@ export function buildInsights(
     })
   }
 
-  // Peso dos semestres.
+  // Peso dos semestres (para quem ainda tem semestres pela frente).
   const maxed = breakdown.semesters.find((s) => s.weight === MAX_PERIOD_WEIGHT)
-  insights.push({
-    id: 'weight',
-    tone: 'neutral',
-    title: maxed
-      ? 'Cada semestre agora vale o máximo'
-      : 'Semestres recentes pesam mais',
-    body: maxed
-      ? `Desde ${maxed.period} as disciplinas entram com peso 6, o teto da UFC. Daqui em diante todo semestre pesa igual.`
-      : `No IRA da UFC, uma disciplina do 1º semestre pesa 1 e a do 6º em diante pesa 6. Seu próximo semestre entra com peso ${Math.min(
-          MAX_PERIOD_WEIGHT,
-          graded.length + 1,
-        )}.`,
-  })
+  if (!graduated)
+    insights.push({
+      id: 'weight',
+      tone: 'neutral',
+      title: maxed
+        ? 'Cada semestre agora vale o máximo'
+        : 'Semestres recentes pesam mais',
+      body: maxed
+        ? `Desde ${maxed.period} as disciplinas entram com peso 6, o teto da UFC. Daqui em diante todo semestre pesa igual.`
+        : `No IRA da UFC, uma disciplina do 1º semestre pesa 1 e a do 6º em diante pesa 6. Seu próximo semestre entra com peso ${Math.min(
+            MAX_PERIOD_WEIGHT,
+            graded.length + 1,
+          )}.`,
+    })
 
   // Trancamentos.
   if (breakdown.lockedWorkload > 0 && breakdown.iraWithoutLocks !== null) {
@@ -148,7 +165,7 @@ export function buildInsights(
           ? `Você já foi aprovado depois em ${recovered.length === fails.length ? 'todas' : recovered.length}. Mesmo assim a nota antiga continua no cálculo: a UFC conta cada vez que a disciplina aparece no histórico.`
           : 'A nota da reprovação continua no cálculo mesmo depois de aprovar; ela pesa menos com o tempo, conforme você soma horas.',
     })
-  } else if (counted.length > 0) {
+  } else if (!graduated && counted.length > 0) {
     insights.push({
       id: 'no-fails',
       tone: 'good',

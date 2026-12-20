@@ -29,6 +29,7 @@ import {
   SemesterTimeline,
 } from './components/semester-timeline'
 import { UploadPanel } from './components/upload-panel'
+import { isGraduated } from '@/lib/academic-record/calculate-ira'
 
 function formatIssuedAt(iso: string) {
   return new Date(iso).toLocaleDateString('pt-BR', {
@@ -191,7 +192,14 @@ export default function IraPage() {
             <KpiTiles record={record} breakdown={breakdown} />
 
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-              <IraEvolutionChart breakdown={breakdown} />
+              <IraEvolutionChart
+                breakdown={breakdown}
+                note={
+                  isGraduated(record)
+                    ? 'Conta feita com as disciplinas que o histórico de formado lista: só aprovações e aproveitamentos.'
+                    : undefined
+                }
+              />
               <GradeDistribution record={record} />
             </div>
 
@@ -200,7 +208,7 @@ export default function IraPage() {
                 <SemesterTimeline breakdown={breakdown} query={query} />
               </div>
               <div className="flex flex-col gap-4 lg:order-1">
-                <IraSimulator breakdown={breakdown} />
+                {!isGraduated(record) && <IraSimulator breakdown={breakdown} />}
                 <HowItWorks />
               </div>
             </div>

@@ -186,3 +186,27 @@ export function requiredMean(
     (weight * workload)
   )
 }
+
+/**
+ * Quem já colou grau. Depois da conclusão, o histórico do SIGAA lista só
+ * aprovações e aproveitamentos: as reprovações somem do PDF, mas continuam no
+ * IRA impresso. Para essas pessoas o cálculo pelas linhas do PDF sai mais alto
+ * que o real, e o valor certo é o do SIGAA.
+ */
+export function isGraduated(record: Pick<AcademicRecord, 'status'>) {
+  const status = (record.status ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+  return /CONCLU|FORMAD|GRADUAD|EGRESS/.test(status)
+}
+
+/** IRA principal da tela: o final do SIGAA para formados; senão o calculado. */
+export function headlineIra(
+  record: Pick<AcademicRecord, 'status' | 'officialIra'>,
+  breakdown: Pick<IraBreakdown, 'ira'>,
+) {
+  return isGraduated(record) && record.officialIra !== null
+    ? record.officialIra
+    : breakdown.ira
+}

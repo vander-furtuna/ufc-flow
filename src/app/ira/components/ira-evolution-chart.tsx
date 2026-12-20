@@ -18,7 +18,14 @@ const MIN_HEIGHT = 248
 const MARGIN = { top: 18, right: 48, bottom: 30, left: 30 }
 const Y_TICKS = [0, 2, 4, 6, 8, 10]
 
-export function IraEvolutionChart({ breakdown }: { breakdown: IraBreakdown }) {
+export function IraEvolutionChart({
+  breakdown,
+  note,
+}: {
+  breakdown: IraBreakdown
+  /** Substitui a explicação abaixo do título. */
+  note?: string
+}) {
   const reduceMotion = useReducedMotion() ?? false
   const containerRef = useRef<HTMLDivElement>(null)
   const [{ width, height: HEIGHT }, setSize] = useState({
@@ -69,7 +76,8 @@ export function IraEvolutionChart({ breakdown }: { breakdown: IraBreakdown }) {
             Evolução semestre a semestre
           </h2>
           <p className="text-muted-foreground text-xs">
-            O IRA acumula todos os semestres; a média mostra só aquele período.
+            {note ??
+              'O IRA acumula todos os semestres; a média mostra só aquele período.'}
           </p>
         </div>
         <ul className="text-muted-foreground flex items-center gap-4 text-xs">
