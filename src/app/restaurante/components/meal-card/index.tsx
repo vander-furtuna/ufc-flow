@@ -2,8 +2,8 @@
 
 import { useFilteredMeal } from './use-filtered-meal'
 import { MealEmptyState } from './meal-empty-state'
-import { HeroCategoriesGrid } from './hero-categories-grid'
-import { StandardCategoriesGrid } from './standard-categories-grid'
+import { DishesCard } from './dishes-card'
+import { AccompanimentList } from './accompaniment-list'
 import type { MealCardProps } from './types'
 
 export function MealCard({
@@ -31,21 +31,25 @@ export function MealCard({
   }
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <HeroCategoriesGrid categories={heroCategories} />
-      <StandardCategoriesGrid categories={otherCategories} />
+    <div className="flex w-full flex-col gap-5">
+      <DishesCard categories={heroCategories} />
+      <AccompanimentList
+        categories={otherCategories}
+        title={heroCategories.length ? 'Acompanha' : undefined}
+      />
     </div>
   )
 }
 
 // Re-export subcomponents, hooks, and types for maximum modularity
-export { HeroCategoriesGrid } from './hero-categories-grid'
-export { StandardCategoriesGrid } from './standard-categories-grid'
-export { HeroCategoryCard } from './hero-category-card'
-export { CategoryCard } from './category-card'
-export { CategoryHeader } from './category-header'
-export { MealItemRow } from './meal-item-row'
+export { DishesCard } from './dishes-card'
+export { AccompanimentList } from './accompaniment-list'
+export { AllergenTag } from './allergen-tag'
 export { MealEmptyState } from './meal-empty-state'
-export { useFilteredMeal } from './use-filtered-meal'
+export {
+  useFilteredMeal,
+  filterMeal,
+  countMealItems,
+} from './use-filtered-meal'
 export * from './category-meta'
 export * from './types'
