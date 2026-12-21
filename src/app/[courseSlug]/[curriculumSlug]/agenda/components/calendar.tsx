@@ -122,13 +122,24 @@ export function Calendar({ ref, ...props }: CalendarProps) {
               style={{ gridRow: rowIdx + 2, gridColumn: 1 }}
             >
               {isMobile ? `${h}h` : `${h}:00`}
+              {/* Traço da meia hora (ex.: 13h30) */}
+              <span
+                aria-hidden
+                className="bg-foreground/25 absolute top-1/2 right-0 h-px w-1.5 md:w-2.5"
+              />
             </div>
             {days.map((_, colIdx) => (
               <div
                 key={`cell-${rowIdx}-${colIdx}`}
-                className="bg-background border-border/70 border-r border-b last:border-r-0"
+                className="bg-background border-border/70 relative border-r border-b last:border-r-0"
                 style={{ gridRow: rowIdx + 2, gridColumn: colIdx + 2 }}
-              />
+              >
+                {/* Linha fraca da meia hora, onde começam as aulas da tarde */}
+                <span
+                  aria-hidden
+                  className="border-border/40 pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed"
+                />
+              </div>
             ))}
           </Fragment>
         ))}
