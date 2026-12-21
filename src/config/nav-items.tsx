@@ -42,7 +42,9 @@ export const navItems: NavItem[] = [
     id: 'agenda',
     label: 'Simular Agenda',
     icon: <CalendarCheckIcon weight="bold" className="size-6 text-inherit" />,
-    href: (baseHref?: string) => (baseHref ? `${baseHref}/agenda` : '/'),
+    // Fora das páginas de um curso, "/agenda" é resolvido no proxy:
+    // vai direto à simulação do curso salvo ou, sem curso, à seleção.
+    href: (baseHref?: string) => (baseHref ? `${baseHref}/agenda` : '/agenda'),
   },
   {
     id: 'calendario',
