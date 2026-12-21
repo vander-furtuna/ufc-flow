@@ -1,6 +1,7 @@
 'use client'
 
-import { FilterCheckbox } from '@/components/filter-checkbox'
+import { gradeSlotOf } from '@ufc-flow/academic-core'
+
 import { Glow } from '@/components/glow'
 import { useSchedule } from '@/contexts/schedule'
 import { getGlowColor } from '@/utils/get-glow-color'
@@ -74,18 +75,19 @@ export function SubjectItem({
   const [isPinned, setIsPinned] = useState(false)
   const {
     completedSubjects,
-    toggleCompletedSubject,
+    gradeRules,
     scheduleClasses,
     removeClassFromSchedule,
   } = useSchedule()
   const {
     getSubjectInformationByCode,
+    getMergedSubjectInformationByCode,
     currentYear,
     currentSemester,
     isClassLoading,
     currentClassGroup,
   } = useClass()
-  const { selectedCurriculum } = useCourse()
+  const { selectedCourse, selectedCurriculum } = useCourse()
 
   const subjectColor = getSubjectStyle(colors, subject.nature, 180)
 
@@ -100,8 +102,9 @@ export function SubjectItem({
 
   const isCompleted = completedSubjects.includes(subject.code)
   const isLocked = missingPreRequisites.length > 0
+  // Um equivalente de outro curso também agenda esta disciplina
   const scheduledClass = scheduleClasses.find(
-    (scheduled) => scheduled.code === subject.code,
+    (scheduled) => gradeSlotOf(scheduled.code, gradeRules) === subject.code,
   )
 
   const isDataStale =
@@ -115,14 +118,19 @@ export function SubjectItem({
       ? getSubjectInformationByCode(subject.code)
       : null
 
-  const isScheduled = scheduleClasses.some(
-    (scheduledClass) => scheduledClass.code === subject.code,
-  )
+  const isScheduled = !!scheduledClass
+
+  // Turmas desta disciplina que só os cursos extras da agenda listam
+  const otherCourseClassCount = !isDataStale
+    ? (getMergedSubjectInformationByCode(subject.code)?.classes ?? []).filter(
+        (cls) =>
+          cls.offeringCourseId && cls.offeringCourseId !== selectedCourse?.id,
+      ).length
+    : 0
 
   const globalFirstSubject = index === 0
 
   const cardId = globalFirstSubject ? 'tour-subject-card' : undefined
-  const checkId = globalFirstSubject ? 'tour-subject-check' : undefined
 
   return (
     <div
@@ -148,127 +156,135 @@ export function SubjectItem({
         style={{ background: subjectColor }}
         className="absolute top-0 left-0 z-10 h-full w-1"
       />
-      <SelectedSubjectDialog
-        subject={subject}
-        scheduleInfo={scheduleInfo!}
-        missingPreRequisites={missingPreRequisites}
-      >
-        <div
-          className={cn(
-            'flex h-full w-full cursor-pointer flex-col items-start justify-between gap-1',
-            (isScheduled || isCompleted) && 'pointer-events-none',
-          )}
-        >
-          <div className="relative z-10 flex items-center justify-start gap-1">
-            <Popover
-              open={isPopoverOpen}
-              onOpenChange={(open) => {
-                if (!open) {
-                  setIsPinned(false)
-                  setIsPopoverOpen(false)
-                }
-              }}
-            >
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  onMouseEnter={() => setIsPopoverOpen(true)}
-                  onMouseLeave={() => {
-                    if (!isPinned) setIsPopoverOpen(false)
-                  }}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    e.preventDefault()
-                    setIsPinned((prev) => {
-                      const nextPinned = !prev
-                      setIsPopoverOpen(nextPinned)
-                      return nextPinned
-                    })
-                  }}
-                  className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xs p-0.5 text-muted-foreground/80 transition-colors hover:text-foreground focus:outline-hidden"
-                >
-                  <TagIcon weight="bold" className="size-4" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                side="top"
-                align="start"
-                sideOffset={4}
+      <div className="flex h-full w-full flex-col items-start justify-between gap-1">
+        <div className="flex items-center justify-start gap-1">
+          <Popover
+            open={isPopoverOpen}
+            onOpenChange={(open) => {
+              if (!open) {
+                setIsPinned(false)
+                setIsPopoverOpen(false)
+              }
+            }}
+          >
+            <PopoverTrigger asChild>
+              <button
+                type="button"
                 onMouseEnter={() => setIsPopoverOpen(true)}
                 onMouseLeave={() => {
                   if (!isPinned) setIsPopoverOpen(false)
                 }}
-                className="flex w-auto items-center gap-2 border-border/80 bg-popover/95 px-2.5 py-1.5 text-popover-foreground shadow-md backdrop-blur-xs"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  setIsPinned((prev) => {
+                    const nextPinned = !prev
+                    setIsPopoverOpen(nextPinned)
+                    return nextPinned
+                  })
+                }}
+                aria-label={`Código de ${capitalizeWords(subject.name)}`}
+                className="relative z-20 inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xs p-0.5 text-muted-foreground/80 transition-colors hover:text-foreground focus:outline-hidden"
               >
-                <span className="font-mono text-xs font-semibold select-all">
-                  {subject.code}
-                </span>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    e.preventDefault()
-                    void navigator.clipboard.writeText(subject.code)
-                    setIsCopied(true)
-                    toast.success(`Código ${subject.code} copiado!`)
-                    setTimeout(() => setIsCopied(false), 2000)
-                  }}
-                  className="flex items-center justify-center rounded-xs p-1 text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
-                  title="Copiar código"
-                >
-                  {isCopied ? (
-                    <CheckIcon
-                      weight="bold"
-                      className="size-3.5 text-emerald-500 dark:text-emerald-400"
-                    />
-                  ) : (
-                    <CopyIcon weight="bold" className="size-3.5" />
-                  )}
-                </button>
-              </PopoverContent>
-            </Popover>
-            <span className="text-start text-sm text-foreground">
+                <TagIcon weight="bold" className="size-4" />
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              side="top"
+              align="start"
+              sideOffset={4}
+              onMouseEnter={() => setIsPopoverOpen(true)}
+              onMouseLeave={() => {
+                if (!isPinned) setIsPopoverOpen(false)
+              }}
+              className="flex w-auto items-center gap-2 border-border/80 bg-popover/95 px-2.5 py-1.5 text-popover-foreground shadow-md backdrop-blur-xs"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <span className="font-mono text-xs font-semibold select-all">
+                {subject.code}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  e.preventDefault()
+                  void navigator.clipboard.writeText(subject.code)
+                  setIsCopied(true)
+                  toast.success(`Código ${subject.code} copiado!`)
+                  setTimeout(() => setIsCopied(false), 2000)
+                }}
+                className="flex items-center justify-center rounded-xs p-1 text-muted-foreground transition-colors hover:bg-accent/80 hover:text-foreground"
+                title="Copiar código"
+              >
+                {isCopied ? (
+                  <CheckIcon
+                    weight="bold"
+                    className="size-3.5 text-emerald-500 dark:text-emerald-400"
+                  />
+                ) : (
+                  <CopyIcon weight="bold" className="size-3.5" />
+                )}
+              </button>
+            </PopoverContent>
+          </Popover>
+          {/* O botão cobre o card inteiro; código e lixeira ficam por cima */}
+          <SelectedSubjectDialog
+            subject={subject}
+            scheduleInfo={scheduleInfo!}
+            missingPreRequisites={missingPreRequisites}
+          >
+            <button
+              type="button"
+              className="text-start text-sm text-foreground after:absolute after:inset-0 after:z-10 after:rounded-md focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+            >
               {capitalizeWords(subject.name)}
+            </button>
+          </SelectedSubjectDialog>
+        </div>
+        {isLocked && (
+          <div className="flex items-center gap-1 text-red-600 dark:text-red-400">
+            <WarningCircleIcon weight="bold" className="size-3" />
+            <span className="text-xs">
+              {missingPreRequisites.length === 1
+                ? 'Falta 1 pré-requisito'
+                : `Faltam ${missingPreRequisites.length} pré-requisitos`}
             </span>
           </div>
-          {isLocked && (
-            <div className="flex items-center gap-1 text-red-600 dark:text-red-400">
-              <WarningCircleIcon weight="bold" className="size-3" />
-              <span className="text-xs">
-                {missingPreRequisites.length === 1
-                  ? 'Falta 1 pré-requisito'
-                  : `Faltam ${missingPreRequisites.length} pré-requisitos`}
-              </span>
-            </div>
-          )}
-          {isScheduled && (
-            <div className="flex w-full items-center gap-1 text-xs text-inherit">
-              <CalendarBlankIcon weight="bold" className="size-4" />
-              <span>Agendado</span>
-            </div>
-          )}
-        </div>
-      </SelectedSubjectDialog>
-      <div className="flex h-full flex-col items-center justify-between gap-2">
-        <FilterCheckbox
-          id={checkId}
-          onCheckedChange={() => toggleCompletedSubject(subject.code)}
-          checked={isCompleted}
-        />
+        )}
         {isScheduled && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              const cls = scheduleClasses.find((p) => p.code === subject.code)
-              if (cls) removeClassFromSchedule(cls)
-            }}
-            className="ml-auto rounded-md bg-red-500/20 p-1 text-red-500 hover:underline"
-          >
-            <TrashIcon weight="bold" className="size-4" />
-          </button>
+          <div className="flex w-full items-center gap-1 text-xs text-inherit">
+            <CalendarBlankIcon weight="bold" className="size-4" />
+            <span>
+              Agendado
+              {scheduledClass && scheduledClass.code !== subject.code
+                ? ` por equivalência (${scheduledClass.code})`
+                : ''}
+            </span>
+          </div>
+        )}
+        {!isScheduled && otherCourseClassCount > 0 && (
+          <span className="text-xs text-sky-700 dark:text-sky-300">
+            {otherCourseClassCount === 1
+              ? '+1 turma em outro curso'
+              : `+${otherCourseClassCount} turmas em outros cursos`}
+          </span>
         )}
       </div>
+      {isScheduled && (
+        <button
+          type="button"
+          onClick={() => {
+            const cls = scheduleClasses.find(
+              (p) => gradeSlotOf(p.code, gradeRules) === subject.code,
+            )
+            if (cls) removeClassFromSchedule(cls)
+          }}
+          className="relative z-20 ml-auto shrink-0 rounded-md bg-red-500/20 p-1 text-red-500 transition-colors hover:bg-red-500/30"
+          aria-label="Tirar da agenda"
+        >
+          <TrashIcon weight="bold" className="size-4" />
+        </button>
+      )}
     </div>
   )
 }

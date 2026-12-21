@@ -1,11 +1,13 @@
 import {
   classifySubject,
+  formatRequirement,
+  type CountsAs,
   type GradeRules,
   type RequirementExpr,
 } from '@ufc-flow/academic-core'
 
 import type { ClassSection, StorageClass, SubjectGroup } from '@/types/class'
-import type { CurriculumStructure } from '@/types/course'
+import type { Course, CurriculumStructure, Subject } from '@/types/course'
 import type { Schedule } from '@/types/schedule'
 
 // Turmas de outros cursos na agenda (D107). As regras moram no academic-core;
@@ -116,4 +118,68 @@ export function migrateSchedule(
       countsAs: classifySubject(cls.code, rules),
     })),
   }
+}
+
+// Selo do que a disciplina conta. Na equivalência com `E`, diz do que ela
+// precisa junto, pelos códigos do SIGAA.
+export function countsAsLabel(
+  countsAs: CountsAs,
+  nameOf: (code: string) => string,
+): string {
+  switch (countsAs.kind) {
+    case 'curriculum':
+      return 'Da sua grade'
+    case 'equivalent':
+      return `Equivale a ${nameOf(countsAs.forCode)}`
+    case 'partial-equivalent':
+      return `Equivale a ${nameOf(countsAs.forCode)} junto de ${formatRequirement(countsAs.missing)}`
+    case 'free-elective':
+      return 'Optativa livre'
+  }
+}
+
+// EC vigente do curso, ou a primeira quando nenhuma está marcada
+export const currentCurriculumOf = (
+  course: Pick<Course, 'curriculumStructures'>,
+): CurriculumStructure | undefined =>
+  course.curriculumStructures.find((curriculum) => curriculum.isCurrent) ??
+  course.curriculumStructures[0]
+
+export type SubjectLocation = {
+  subject: Subject
+  course: Course
+  curriculum: CurriculumStructure
+}
+
+// Acha a disciplina pelo código: primeiro na EC aberta, depois na vigente de
+// cada curso. Dá nome, carga e pré-requisitos de disciplina de outro curso.
+export function findSubjectInCourses(
+  code: string,
+  courses: readonly Course[],
+  preferred?: Omit<SubjectLocation, 'subject'> | null,
+): SubjectLocation | null {
+  const places = [
+    ...(preferred ? [preferred] : []),
+    ...courses.flatMap((course) => {
+      const curriculum = currentCurriculumOf(course)
+      return curriculum ? [{ course, curriculum }] : []
+    }),
+  ]
+  for (const place of places) {
+    const subject = place.curriculum.subjects.find((item) => item.code === code)
+    if (subject) return { subject, ...place }
+  }
+  return null
+}
+
+const MINOR_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em'])
+
+// Sigla do curso para os selos: "Engenharia Elétrica" vira "EE"; nome de uma
+// palavra usa as três primeiras letras ("Psicologia" vira "PSI")
+export function courseAbbreviation(name: string): string {
+  const words = name
+    .split(/\s+/)
+    .filter((word) => word && !MINOR_WORDS.has(word.toLowerCase()))
+  if (words.length === 1) return words[0]!.slice(0, 3).toUpperCase()
+  return words.map((word) => word[0]!.toUpperCase()).join('')
 }
