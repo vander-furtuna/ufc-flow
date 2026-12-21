@@ -1,4 +1,8 @@
+import { classifySubject, gradeSlotOf } from '@ufc-flow/academic-core'
+import { SCHEDULE_MAX_EXTRA_COURSES } from '@ufc-flow/contracts'
+
 import {
+  backupSchedulesOnce,
   getAllSchedules,
   saveCompletedSubjects,
   saveSchedule,
@@ -6,6 +10,12 @@ import {
   getCompletedSubjects,
 } from '@/lib/indexeddb'
 import { useSession } from '@/lib/auth/use-session'
+import {
+  gradeRulesOf,
+  migrateSchedule,
+  needsMigration,
+  SCHEDULE_SCHEMA_VERSION,
+} from '@/lib/planning/extra-courses'
 import {
   deleteScheduleAction,
   listSchedulesAction,
@@ -48,6 +58,9 @@ const DEFAULT_SEMESTER = process.env.NEXT_PUBLIC_CURRENT_SEMESTER
   : 2
 
 const DEFAULT_SCHEDULE_NAME = 'Meu cronograma'
+
+const NOT_COLLECTED =
+  'As turmas deste semestre ainda não foram coletadas pelo Flow. Tente de novo mais tarde.'
 
 const DISCIPLINE_COLORS: ScheduledClassColor[] = [
   'red',
@@ -98,7 +111,40 @@ function newSchedule(
     createdAt: Date.now(),
     updatedAt: Date.now(),
     classes: [],
+    schemaVersion: SCHEDULE_SCHEMA_VERSION,
+    extraCourseIds: [],
   }
+}
+
+// Formato 2 (turmas de outros cursos). Guarda antes a versão original; se o
+// navegador não deixar gravar, a agenda abre migrada só na memória.
+async function migrateLocalSchedules(
+  schedules: Schedule[],
+  courses: Course[],
+): Promise<Schedule[]> {
+  const originals: Schedule[] = []
+  const migrated: Schedule[] = []
+  const result = schedules.map((schedule) => {
+    const curriculum = courses
+      .find((course) => course.slug === schedule.courseSlug)
+      ?.curriculumStructures.find(
+        (item) => item.slug === schedule.curriculumSlug,
+      )
+    if (!curriculum || !needsMigration(schedule)) return schedule
+    const next = migrateSchedule(schedule, curriculum)
+    originals.push(schedule)
+    migrated.push(next)
+    return next
+  })
+  if (originals.length > 0) {
+    try {
+      await backupSchedulesOnce(originals)
+      await Promise.all(migrated.map((schedule) => saveSchedule(schedule)))
+    } catch (error) {
+      console.error('Falha ao gravar as agendas no formato novo:', error)
+    }
+  }
+  return result
 }
 
 async function loadCourseSchedules({
@@ -124,7 +170,12 @@ async function loadCourseSchedules({
     }),
   )
 
-  const normalizedSchedules = resolvedSchedules
+  const currentSchedules = await migrateLocalSchedules(
+    resolvedSchedules,
+    courses,
+  )
+
+  const normalizedSchedules = currentSchedules
     .filter(
       (s) =>
         s.courseSlug === course.slug && s.curriculumSlug === curriculum.slug,
@@ -167,11 +218,12 @@ async function loadCourseSchedules({
 // Logado: as agendas do curso, da EC e do semestre vêm da conta. Sem
 // nenhuma, a agenda padrão fica só na tela até a primeira alteração.
 async function loadAccountSchedules({
+  courses,
   course,
   curriculum,
   year,
   semester,
-}: Omit<LoadCourseSchedulesParams, 'courses'>): Promise<{
+}: LoadCourseSchedulesParams): Promise<{
   schedules: Schedule[]
   draft: Schedule | null
 }> {
@@ -184,7 +236,7 @@ async function loadAccountSchedules({
     throw new Error(result.problem.detail ?? 'Agendas indisponíveis')
   }
   const schedules = result.data.map((view) =>
-    fromScheduleView(view, { courseId: course.id }),
+    fromScheduleView(view, { courseId: course.id, courses }),
   )
   if (schedules.length > 0) return { schedules, draft: null }
   const draft = newSchedule(
@@ -218,6 +270,8 @@ type ScheduleContextData = {
   removeClassFromSchedule: (section: ScheduledClass) => void
   // Dispensa o aviso de horário alterado de uma turma (só na conta)
   acknowledgeChange: (section: ScheduledClass) => void
+  // Troca os cursos extras (ids SIGAA) de onde a agenda aberta puxa turmas
+  setScheduleExtraCourses: (courseIds: string[]) => Promise<void>
   createSchedule: (name?: string) => Promise<void>
   deleteSchedule: (id: string) => Promise<void>
   // Relê as agendas (depois da importação, por exemplo)
@@ -230,7 +284,7 @@ export const ScheduleContext = createContext<ScheduleContextData>(
 
 export function ScheduleProvider({ children }: { children: React.ReactNode }) {
   const { courses, selectedCourse, selectedCurriculum } = useCourse()
-  const { currentYear, currentSemester, currentClassGroup } = useClass()
+  const { currentYear, currentSemester, setExtraCourseIds } = useClass()
   const { data: user, isPending: isSessionPending } = useSession()
   const mode: ScheduleSyncState['mode'] = user ? 'account' : 'local'
 
@@ -270,24 +324,19 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
   const currentSchedule =
     schedules.find((s) => s.id === currentScheduleId) ?? schedules[0] ?? null
 
-  // A agenda da conta não traz as vagas reservadas: vêm das turmas do curso
-  const seatsById = useMemo(
-    () =>
-      new Map(
-        (currentClassGroup?.classGroup ?? []).flatMap((group) =>
-          group.classes.map((cls) => [cls.id, cls.reservedSeats] as const),
-        ),
-      ),
-    [currentClassGroup],
+  const gradeRules = useMemo(
+    () => gradeRulesOf(selectedCurriculum ?? { subjects: [] }),
+    [selectedCurriculum],
   )
+  // O que cada turma conta sai sempre da EC atual: a agenda da conta não traz,
+  // e a local pode ter sido gravada antes de uma equivalência mudar
   const scheduleClasses = useMemo(
     () =>
-      (currentSchedule?.classes ?? []).map((cls) =>
-        cls.reservedSeats || !seatsById.has(cls.id)
-          ? cls
-          : { ...cls, reservedSeats: seatsById.get(cls.id)! },
-      ),
-    [currentSchedule, seatsById],
+      (currentSchedule?.classes ?? []).map((cls) => ({
+        ...cls,
+        countsAs: classifySubject(cls.code, gradeRules),
+      })),
+    [currentSchedule, gradeRules],
   )
 
   const replaceSchedule = (schedule: Schedule) =>
@@ -299,7 +348,7 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
   const persistToAccount = async (
     schedule: Schedule,
     previous: Schedule,
-    acknowledged?: ReadonlySet<string>,
+    options?: Parameters<typeof toScheduleInput>[2],
   ) => {
     const seq = (writeSeq.current.get(schedule.id) ?? 0) + 1
     writeSeq.current.set(schedule.id, seq)
@@ -310,7 +359,7 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
     )
     const result = await saveScheduleAction(
       schedule.id,
-      toScheduleInput(schedule, position, acknowledged),
+      toScheduleInput(schedule, position, options),
     )
     const latest = writeSeq.current.get(schedule.id) === seq
     if (result.ok) {
@@ -318,7 +367,10 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
       setSync({ status: 'idle', lastSyncedAt: Date.now() })
       if (latest) {
         replaceSchedule(
-          fromScheduleView(result.data, { courseId: schedule.courseId }),
+          fromScheduleView(result.data, {
+            courseId: schedule.courseId,
+            courses,
+          }),
         )
       }
       return
@@ -328,28 +380,56 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
     toast.error('Não foi possível salvar na sua conta', {
       description:
         result.problem.code === 'SCHEDULE_SECTION_NOT_FOUND'
-          ? 'As turmas deste semestre ainda não foram coletadas pelo Flow. Tente de novo mais tarde.'
+          ? NOT_COLLECTED
           : result.problem.detail,
     })
   }
 
-  const updateCurrentSchedule = async (
-    newClasses: ScheduledClass[],
-    acknowledged?: ReadonlySet<string>,
+  const applyChange = async (
+    change: Partial<Pick<Schedule, 'classes' | 'extraCourseIds'>>,
+    options?: Parameters<typeof toScheduleInput>[2],
   ) => {
     if (!currentSchedule) return
     const updatedSchedule = {
       ...currentSchedule,
-      classes: newClasses,
+      ...change,
       updatedAt: Date.now(),
     }
     replaceSchedule(updatedSchedule)
     if (mode === 'account') {
-      await persistToAccount(updatedSchedule, currentSchedule, acknowledged)
+      await persistToAccount(updatedSchedule, currentSchedule, options)
     } else {
       await saveSchedule(updatedSchedule)
     }
   }
+
+  const updateCurrentSchedule = (
+    newClasses: ScheduledClass[],
+    acknowledged?: ReadonlySet<string>,
+  ) => applyChange({ classes: newClasses }, { acknowledged })
+
+  const setScheduleExtraCourses = async (courseIds: string[]) => {
+    const extras = [...new Set(courseIds)].flatMap((id) => {
+      const course = courses.find((item) => item.id === id)
+      return course && id !== selectedCourse?.id ? [course] : []
+    })
+    if (extras.length > SCHEDULE_MAX_EXTRA_COURSES) {
+      toast.warning(
+        `Cada agenda aceita até ${SCHEDULE_MAX_EXTRA_COURSES} outros cursos.`,
+      )
+      return
+    }
+    await applyChange(
+      { extraCourseIds: extras.map((course) => course.id) },
+      { extraCourses: extras.map((course) => course.slug) },
+    )
+  }
+
+  // A agenda aberta diz de quais outros cursos vêm turmas
+  const currentExtraCourseIds = currentSchedule?.extraCourseIds
+  useEffect(() => {
+    setExtraCourseIds(currentExtraCourseIds ?? [])
+  }, [currentExtraCourseIds, setExtraCourseIds])
 
   const toggleCompletedSubject = async (subjectCode: string) => {
     const isNowCompleted = !completedSubjects.includes(subjectCode)
@@ -459,10 +539,21 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
   }
 
   const addClassToSchedule = (section: ClassSection) => {
-    const existingClassForSubject = scheduleClasses.find(
-      (c) => c.code === section.code,
-    )
-    const otherClasses = scheduleClasses.filter((c) => c.code !== section.code)
+    // Na conta, turma lida do SIGAA não tem o id da API
+    if (mode === 'account' && section.source === 'sigaa') {
+      toast.error('Não foi possível adicionar a turma', {
+        description: NOT_COLLECTED,
+      })
+      return
+    }
+
+    // Uma turma por disciplina da grade: a equivalente toma o lugar da que ela
+    // cumpre, e vice-versa
+    const slot = gradeSlotOf(section.code, gradeRules)
+    const isSameSlot = (cls: ScheduledClass) =>
+      gradeSlotOf(cls.code, gradeRules) === slot
+    const existingClassForSubject = scheduleClasses.find(isSameSlot)
+    const otherClasses = scheduleClasses.filter((cls) => !isSameSlot(cls))
 
     const conflicts = checkTimeConflict(section, otherClasses)
     if (conflicts.length > 0) {
@@ -486,7 +577,14 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
             Math.floor(Math.random() * DISCIPLINE_COLORS.length)
           ])
 
-    const newClasses = [...otherClasses, { ...section, color: newColor }]
+    const newClasses = [
+      ...otherClasses,
+      {
+        ...section,
+        color: newColor,
+        countsAs: classifySubject(section.code, gradeRules),
+      },
+    ]
     void updateCurrentSchedule(newClasses)
   }
 
@@ -545,6 +643,7 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
     // dele chegar
     let cancelled = false
     const params = {
+      courses,
       course: selectedCourse,
       curriculum: selectedCurriculum,
       year: activeYear,
@@ -561,7 +660,7 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
               loaded.some((s) => s.id === prev) ? prev : null,
             )
           })
-        : loadCourseSchedules({ ...params, courses }).then((result) => {
+        : loadCourseSchedules(params).then((result) => {
             if (cancelled) return
             setAllSchedules(result.schedules)
             setSync({ status: 'idle', lastSyncedAt: null })
@@ -612,6 +711,7 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
     addClassToSchedule,
     removeClassFromSchedule,
     acknowledgeChange,
+    setScheduleExtraCourses,
     createSchedule,
     deleteSchedule,
     reloadSchedules: () => setReloadToken((token) => token + 1),

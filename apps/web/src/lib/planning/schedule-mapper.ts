@@ -3,10 +3,12 @@ import type {
   ScheduleImportEntry,
   ScheduleInput,
   ScheduleView,
+  SectionOffer,
 } from '@ufc-flow/contracts'
 
 import { WEEKDAYS } from '@/lib/classes/legacy-sections'
 import type { ScheduledClass, ScheduledClassColor } from '@/types/class'
+import type { Course } from '@/types/course'
 import type { Schedule } from '@/types/schedule'
 
 const COLORS: readonly ScheduledClassColor[] = [
@@ -45,12 +47,25 @@ export function normalizeLocalSchedule(schedule: Schedule): Schedule {
 export const termOf = (schedule: Pick<Schedule, 'year' | 'semester'>) =>
   `${schedule.year}.${schedule.semester}`
 
-// Agenda da conta no formato que a tela da agenda já usa. As vagas
-// reservadas vêm das turmas carregadas do curso, quando estão lá.
+// Curso cuja lista representa a turma: o da agenda, depois os extras, na
+// ordem, e por fim qualquer um que a oferte
+function mainOffer(view: ScheduleView, offers: readonly SectionOffer[]) {
+  for (const slug of [view.courseSlug, ...view.extraCourses]) {
+    const offer = offers.find((item) => item.courseSlug === slug)
+    if (offer) return offer
+  }
+  return offers[0]
+}
+
+// Agenda da conta no formato que a tela da agenda já usa. A API fala em slugs
+// de curso; o front, em ids SIGAA. Curso fora do catálogo público fica de fora.
 export function fromScheduleView(
   view: ScheduleView,
-  options: { courseId: string; reservedSeats?: (sectionId: string) => number },
+  options: { courseId: string; courses: readonly Course[] },
 ): Schedule {
+  const courseIds = new Map(
+    options.courses.map((course) => [course.slug, course.id]),
+  ).set(view.courseSlug, options.courseId)
   const [year, semester] = view.term.split('.').map(Number)
   return {
     id: view.id,
@@ -62,36 +77,52 @@ export function fromScheduleView(
     name: view.name,
     createdAt: Date.parse(view.createdAt),
     updatedAt: Date.parse(view.updatedAt),
-    classes: view.items.map((item): ScheduledClass => ({
-      id: item.sectionId,
-      term: view.term,
-      sectionId: item.sectionCode,
-      instructors: item.instructors,
-      reservedSeats: options.reservedSeats?.(item.sectionId) ?? 0,
-      schedule: item.slots.map((slot) => ({
-        id: `${item.sectionId}-${slot.weekday}-${slot.startTime}`,
-        day: WEEKDAYS[slot.weekday - 1] ?? 'SEG',
-        startTime: slot.startTime,
-        endTime: slot.endTime,
-      })),
-      validity: {
-        startDate: item.validFrom ?? '',
-        endDate: item.validTo ?? '',
-      },
-      code: item.subjectCode,
-      name: item.subjectName,
-      color: item.color,
-      changed: item.changed,
-      removed: item.removed,
-    })),
+    extraCourseIds: view.extraCourses.flatMap(
+      (slug) => courseIds.get(slug) ?? [],
+    ),
+    classes: view.items.map((item): ScheduledClass => {
+      const offer = mainOffer(view, item.offers)
+      return {
+        id: item.sectionId,
+        term: view.term,
+        sectionId: item.sectionCode,
+        instructors: item.instructors,
+        reservedSeats: offer?.reservedSeats ?? 0,
+        offeringCourseId: offer && courseIds.get(offer.courseSlug),
+        offers: item.offers.flatMap(({ courseSlug, reservedSeats }) => {
+          const courseId = courseIds.get(courseSlug)
+          return courseId ? [{ courseId, reservedSeats }] : []
+        }),
+        source: 'api',
+        schedule: item.slots.map((slot) => ({
+          id: `${item.sectionId}-${slot.weekday}-${slot.startTime}`,
+          day: WEEKDAYS[slot.weekday - 1] ?? 'SEG',
+          startTime: slot.startTime,
+          endTime: slot.endTime,
+        })),
+        validity: {
+          startDate: item.validFrom ?? '',
+          endDate: item.validTo ?? '',
+        },
+        code: item.subjectCode,
+        name: item.subjectName,
+        color: item.color,
+        changed: item.changed,
+        removed: item.removed,
+      }
+    }),
   }
 }
 
-// Agenda inteira para o PUT; acknowledged dispensa o aviso dessas turmas
+// Agenda inteira para o PUT. `acknowledged` dispensa o aviso dessas turmas;
+// `extraCourses` só vai quando a lista muda, porque ausente mantém a gravada
 export function toScheduleInput(
   schedule: Schedule,
   position: number,
-  acknowledged: ReadonlySet<string> = new Set(),
+  {
+    acknowledged,
+    extraCourses,
+  }: { acknowledged?: ReadonlySet<string>; extraCourses?: string[] } = {},
 ): ScheduleInput {
   return {
     courseSlug: schedule.courseSlug!,
@@ -99,10 +130,11 @@ export function toScheduleInput(
     term: termOf(schedule),
     name: schedule.name,
     position,
+    ...(extraCourses ? { extraCourses } : {}),
     items: schedule.classes.map((cls) => ({
       sectionId: cls.id,
       color: normalizeColor(cls.color),
-      ...(acknowledged.has(cls.id) ? { acknowledgeChange: true } : {}),
+      ...(acknowledged?.has(cls.id) ? { acknowledgeChange: true } : {}),
     })),
   }
 }
@@ -112,10 +144,13 @@ export function toScheduleInput(
 export function toImportEntry(
   schedule: Schedule,
   key: { courseSlug: string; curriculumSlug: string },
+  extraCourses: string[] = [],
 ): ScheduleImportEntry {
   return {
     id: schedule.id,
-    ...key,
+    courseSlug: key.courseSlug,
+    curriculumSlug: key.curriculumSlug,
+    ...(extraCourses.length > 0 ? { extraCourses } : {}),
     term: termOf(schedule),
     name: schedule.name.trim().slice(0, 60) || 'Agenda',
     items: schedule.classes.slice(0, 40).map((cls) => ({

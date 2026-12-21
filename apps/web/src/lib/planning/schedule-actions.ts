@@ -88,9 +88,10 @@ export async function previewImportAction(
   targets: { term: string; courseSlug: string }[],
 ): Promise<ImportPreview> {
   const preview: ImportPreview = {}
-  for (const { term, courseSlug } of targets.slice(0, 50)) {
-    const key = `${term}|${courseSlug}`
-    if (preview[key]) continue
+  const unique = new Map(
+    targets.map((target) => [`${target.term}|${target.courseSlug}`, target]),
+  )
+  for (const [key, { term, courseSlug }] of [...unique].slice(0, 50)) {
     if (
       !termSchema.safeParse(term).success ||
       !slugSchema.safeParse(courseSlug).success

@@ -1,4 +1,8 @@
-import { collectCodes, normalizeSearchText } from '@ufc-flow/academic-core'
+import {
+  collectCodes,
+  normalizeSearchText,
+  type RequirementExpr,
+} from '@ufc-flow/academic-core'
 import type {
   CourseDetail,
   CurriculumDetail,
@@ -61,6 +65,9 @@ const codes = (expr: CurriculumSubjectView['prerequisites']) => [
   ...new Set(collectCodes(expr)),
 ]
 
+const hasAnd = (expr: RequirementExpr): boolean =>
+  expr.kind === 'and' || (expr.kind === 'or' && expr.items.some(hasAnd))
+
 function toSubject(
   subject: CurriculumSubjectView,
   lastSemester: number,
@@ -77,6 +84,9 @@ function toSubject(
     prerequisites: codes(subject.prerequisites),
     corequisites: codes(subject.corequisites),
     equivalences: codes(subject.equivalences),
+    ...(subject.equivalences && hasAnd(subject.equivalences)
+      ? { equivalenceExpr: subject.equivalences }
+      : {}),
     slug: slugOf(subject.name),
     details: {
       aula: subject.theoryHours,

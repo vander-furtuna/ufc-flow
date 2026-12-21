@@ -13,6 +13,7 @@ import {
 import type { CurrentTerm } from '@/lib/classes/classes-api'
 import { useSession } from '@/lib/auth/use-session'
 import { useScheduleManager } from '@/lib/indexeddb'
+import { mergeCourseClassGroups } from '@/lib/planning/extra-courses'
 import type { StorageClass, SubjectGroup } from '@/types/class'
 import { useCourse } from './course'
 
@@ -27,7 +28,17 @@ type ClassContextType = {
   changeSemester: (semester: number) => void
   getSubjectInformationByCode: (code: string) => SubjectGroup | null
   handleRefreshSubjectInformations: () => void
+  // Cursos extras da agenda aberta (ids SIGAA), de onde também vêm turmas
+  setExtraCourseIds: (courseIds: string[]) => void
+  // Turmas dos cursos extras já carregadas, por id do curso. Curso cuja busca
+  // falhou não aparece aqui.
+  extraClassGroups: Record<string, StorageClass>
+  isExtraClassLoading: boolean
+  // Turmas da disciplina no curso aberto e nos extras, sem repetir turma
+  getMergedSubjectInformationByCode: (code: string) => SubjectGroup | null
 }
+
+const NO_COURSES: string[] = []
 
 export const ClassContext = createContext<ClassContextType>(
   {} as ClassContextType,
@@ -41,7 +52,7 @@ export function ClassProvider({
   // Semestre vigente lido no servidor (API ou variáveis de ambiente)
   initialTerm: CurrentTerm
 }) {
-  const { selectedCourse } = useCourse()
+  const { courses, selectedCourse } = useCourse()
   const { fetchScheduleData, refreshScheduleData } = useScheduleManager()
   // Logado, a agenda referencia as turmas pelos ids da API
   const requireApiSource = Boolean(useSession().data)
@@ -55,6 +66,34 @@ export function ClassProvider({
 
   const [currentClassGroup, setCurrentClassGroup] =
     useState<StorageClass | null>(null)
+
+  const [extraCourseIds, setExtraCourseIdsState] =
+    useState<string[]>(NO_COURSES)
+  // Por curso, semestre e modo (conta ou local), para nunca misturar turmas
+  // de semestres diferentes; null marca uma busca que falhou
+  const [extraResults, setExtraResults] = useState<
+    Record<string, StorageClass | null>
+  >({})
+  const extraKey = useCallback(
+    (courseId: string) =>
+      `${courseId}|${currentYear}.${currentSemester}|${requireApiSource}`,
+    [currentYear, currentSemester, requireApiSource],
+  )
+  const extraCourses = useMemo(
+    () =>
+      extraCourseIds.flatMap((id) => {
+        const course = courses.find((item) => item.id === id)
+        return course && id !== selectedCourse?.id ? [course] : []
+      }),
+    [courses, extraCourseIds, selectedCourse],
+  )
+
+  const setExtraCourseIds = useCallback((courseIds: string[]) => {
+    // A mesma lista não troca o estado, para não refazer as buscas
+    setExtraCourseIdsState((prev) =>
+      prev.join() === courseIds.join() ? prev : courseIds,
+    )
+  }, [])
 
   // Carregando enquanto as turmas do curso e semestre atuais não chegaram
   const classGroupKey = selectedCourse
@@ -98,20 +137,47 @@ export function ClassProvider({
     try {
       if (!selectedCourse) return
       setIsRefreshing(true)
-      const data = await refreshScheduleData(
-        selectedCourse.id,
-        currentYear,
-        currentSemester,
-        selectedCourse.slug,
-      )
+      const refresh = (course: { id: string; slug: string }) =>
+        refreshScheduleData(
+          course.id,
+          currentYear,
+          currentSemester,
+          course.slug,
+        )
+      // Um curso extra que falhar não derruba a lista do curso aberto
+      const [data, ...extras] = await Promise.all([
+        refresh(selectedCourse),
+        ...extraCourses.map((course) =>
+          refresh(course).catch((error: unknown) => {
+            console.error(`Error refreshing course ${course.slug}:`, error)
+            return null
+          }),
+        ),
+      ])
       setCurrentClassGroup(data)
+      setExtraResults((prev) => ({
+        ...prev,
+        ...Object.fromEntries(
+          extraCourses.map((course, index) => {
+            const key = extraKey(course.id)
+            return [key, extras[index] ?? prev[key] ?? null]
+          }),
+        ),
+      }))
     } catch (error) {
       console.error('Error refreshing schedule data:', error)
       setCurrentClassGroup(null)
     } finally {
       setIsRefreshing(false)
     }
-  }, [refreshScheduleData, currentYear, currentSemester, selectedCourse])
+  }, [
+    refreshScheduleData,
+    currentYear,
+    currentSemester,
+    selectedCourse,
+    extraCourses,
+    extraKey,
+  ])
 
   useEffect(() => {
     if (!selectedCourse || !classGroupKey) return
@@ -148,6 +214,82 @@ export function ClassProvider({
     requireApiSource,
   ])
 
+  useEffect(() => {
+    const missing = extraCourses.filter(
+      (course) => !(extraKey(course.id) in extraResults),
+    )
+    if (missing.length === 0) return
+
+    let cancelled = false
+    void Promise.all(
+      missing.map((course) =>
+        fetchScheduleData(
+          course.id,
+          currentYear,
+          currentSemester,
+          false,
+          course.slug,
+          requireApiSource,
+        )
+          .catch((error: unknown) => {
+            console.error(`Error fetching course ${course.slug}:`, error)
+            return null
+          })
+          .then((data) => [extraKey(course.id), data] as const),
+      ),
+    ).then((entries) => {
+      if (cancelled) return
+      setExtraResults((prev) => ({ ...prev, ...Object.fromEntries(entries) }))
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [
+    extraCourses,
+    extraKey,
+    extraResults,
+    currentYear,
+    currentSemester,
+    fetchScheduleData,
+    requireApiSource,
+  ])
+
+  const isExtraClassLoading = extraCourses.some(
+    (course) => !(extraKey(course.id) in extraResults),
+  )
+
+  const extraClassGroups = useMemo(
+    () =>
+      Object.fromEntries(
+        extraCourses.flatMap((course) => {
+          const data = extraResults[extraKey(course.id)]
+          return data ? [[course.id, data] as const] : []
+        }),
+      ),
+    [extraCourses, extraKey, extraResults],
+  )
+
+  const mergedClassGroups = useMemo(
+    () =>
+      mergeCourseClassGroups([
+        ...(selectedCourse && currentClassGroup
+          ? [{ courseId: selectedCourse.id, data: currentClassGroup }]
+          : []),
+        ...extraCourses.flatMap(({ id }) => {
+          const data = extraClassGroups[id]
+          return data ? [{ courseId: id, data }] : []
+        }),
+      ]),
+    [selectedCourse, currentClassGroup, extraCourses, extraClassGroups],
+  )
+
+  const getMergedSubjectInformationByCode = useCallback(
+    (code: string) =>
+      mergedClassGroups.find((group) => group.code === code) ?? null,
+    [mergedClassGroups],
+  )
+
   const value = useMemo(
     () => ({
       officialTerm: initialTerm,
@@ -159,6 +301,10 @@ export function ClassProvider({
       changeSemester,
       getSubjectInformationByCode,
       handleRefreshSubjectInformations,
+      setExtraCourseIds,
+      extraClassGroups,
+      isExtraClassLoading,
+      getMergedSubjectInformationByCode,
     }),
     [
       initialTerm,
@@ -170,6 +316,10 @@ export function ClassProvider({
       changeSemester,
       getSubjectInformationByCode,
       handleRefreshSubjectInformations,
+      setExtraCourseIds,
+      extraClassGroups,
+      isExtraClassLoading,
+      getMergedSubjectInformationByCode,
     ],
   )
 

@@ -35,7 +35,10 @@ const plural = (count: number, one: string, many: string) =>
 type RowState = {
   option: CourseOption
   available: boolean
+  // Turmas que saíram do SIGAA
   missing: number
+  // Turmas de outro curso que o Flow ainda não coletou neste semestre
+  uncollected: number
 }
 
 function rowState(
@@ -45,12 +48,31 @@ function rowState(
 ): RowState {
   const option = candidate.options[optionIndex] ?? candidate.options[0]!
   const entry = preview[`${candidate.term}|${option.courseSlug}`]
+  if (!entry?.available) {
+    return { option, available: false, missing: 0, uncollected: 0 }
+  }
+  const others = candidate.otherCourses.map(({ id, slug }) => ({
+    id,
+    entry: preview[`${candidate.term}|${slug}`],
+  }))
+  const missing = missingClasses(
+    candidate.schedule,
+    new Set([
+      ...entry.sections,
+      ...others.flatMap((other) => other.entry?.sections ?? []),
+    ]),
+  )
+  const uncollectedIds = new Set(
+    others.filter((other) => !other.entry?.available).map(({ id }) => id),
+  )
+  const uncollected = missing.filter(
+    (cls) => cls.offeringCourseId && uncollectedIds.has(cls.offeringCourseId),
+  ).length
   return {
     option,
-    available: entry?.available ?? false,
-    missing: entry?.available
-      ? missingClasses(candidate.schedule, new Set(entry.sections)).length
-      : 0,
+    available: true,
+    missing: missing.length - uncollected,
+    uncollected,
   }
 }
 
@@ -77,6 +99,32 @@ function Status({
       )}
       <span>{children}</span>
     </span>
+  )
+}
+
+// Turmas que não entram na importação, por motivo
+function LeftOut({ state }: { state: RowState }) {
+  return (
+    <>
+      {state.missing > 0 && (
+        <Status tone="warn">
+          {plural(
+            state.missing,
+            'turma não existe mais no SIGAA e fica de fora',
+            'turmas não existem mais no SIGAA e ficam de fora',
+          )}
+        </Status>
+      )}
+      {state.uncollected > 0 && (
+        <Status tone="warn">
+          {plural(
+            state.uncollected,
+            'turma de outro curso ainda não foi coletada pelo Flow e fica de fora',
+            'turmas de outros cursos ainda não foram coletadas pelo Flow e ficam de fora',
+          )}
+        </Status>
+      )}
+    </>
   )
 }
 
@@ -154,24 +202,10 @@ function CandidateRow({
                 ))}
               </select>
             </label>
-            {state.missing > 0 && (
-              <Status tone="warn">
-                {plural(
-                  state.missing,
-                  'turma não existe mais no SIGAA e fica de fora',
-                  'turmas não existem mais no SIGAA e ficam de fora',
-                )}
-              </Status>
-            )}
+            <LeftOut state={state} />
           </>
-        ) : state.missing > 0 ? (
-          <Status tone="warn">
-            {plural(
-              state.missing,
-              'turma não existe mais no SIGAA e fica de fora',
-              'turmas não existem mais no SIGAA e ficam de fora',
-            )}
-          </Status>
+        ) : state.missing + state.uncollected > 0 ? (
+          <LeftOut state={state} />
         ) : (
           <Status tone="ok">
             {state.option.courseName} · todas as turmas encontradas
@@ -209,7 +243,7 @@ export function ScheduleImportDialog({
         candidates
           .filter((candidate) => {
             const state = rowState(candidate, 0, preview)
-            return state.available && state.missing === 0
+            return state.available && state.missing + state.uncollected === 0
           })
           .map((candidate) => candidate.schedule.id),
       ),

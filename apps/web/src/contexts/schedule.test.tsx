@@ -8,13 +8,27 @@ import type { ClassSection } from '@/types/class'
 
 // Objetos estáveis, como nos contextos de verdade
 const mocks = vi.hoisted(() => ({
-  session: { data: { id: 'u1' }, isPending: false },
+  session: { data: { id: 'u1' } as { id: string } | null, isPending: false },
   course: {
-    courses: [],
+    courses: [] as unknown[],
     selectedCourse: { id: '657484', slug: 'eng-comp', name: 'Eng. Comp.' },
-    selectedCurriculum: { id: '2006.2', slug: '2006-2', subjects: [] },
+    selectedCurriculum: {
+      id: '2006.2',
+      slug: '2006-2',
+      subjects: [
+        { code: 'SBL0056', equivalences: ['EEL0056'] },
+        { code: 'SBL0057', equivalences: [] },
+      ],
+    },
   },
-  classes: { currentYear: 2026, currentSemester: 2, currentClassGroup: null },
+  classes: {
+    currentYear: 2026,
+    currentSemester: 2,
+    setExtraCourseIds: vi.fn(),
+  },
+  getAllSchedules: vi.fn(),
+  saveSchedule: vi.fn(),
+  backupSchedulesOnce: vi.fn(),
   listSchedulesAction: vi.fn(),
   saveScheduleAction: vi.fn(),
   deleteScheduleAction: vi.fn(),
@@ -30,8 +44,9 @@ vi.mock('@/lib/auth/use-session', () => ({
   useSession: () => mocks.session,
 }))
 vi.mock('@/lib/indexeddb', () => ({
-  getAllSchedules: vi.fn(async () => []),
-  saveSchedule: vi.fn(),
+  getAllSchedules: mocks.getAllSchedules,
+  saveSchedule: mocks.saveSchedule,
+  backupSchedulesOnce: mocks.backupSchedulesOnce,
   deleteSchedule: vi.fn(),
   getCompletedSubjects: vi.fn(async () => []),
   saveCompletedSubjects: vi.fn(),
@@ -100,7 +115,19 @@ function Probe() {
 const probe = () => screen.getByTestId('probe').textContent
 
 beforeEach(() => {
-  vi.clearAllMocks()
+  vi.resetAllMocks()
+  mocks.session.data = { id: 'u1' }
+  mocks.course.courses = [
+    {
+      ...mocks.course.selectedCourse,
+      curriculumStructures: [mocks.course.selectedCurriculum],
+    },
+    ...['2', '3', '4', '5'].map((id) => ({
+      id,
+      slug: `curso-${id}`,
+      curriculumStructures: [],
+    })),
+  ]
 })
 afterEach(cleanup)
 
@@ -221,5 +248,124 @@ describe('ScheduleProvider na conta', () => {
     expect(mocks.saveScheduleAction.mock.calls[0]![1].items).toEqual([
       { sectionId: SECTION, color: 'red', acknowledgeChange: true },
     ])
+  })
+})
+
+const renderProvider = () =>
+  render(
+    <ScheduleProvider>
+      <Probe />
+    </ScheduleProvider>,
+  )
+
+describe('ScheduleProvider com outros cursos', () => {
+  it('na conta, grava os cursos extras e volta atrás quando a API recusa', async () => {
+    mocks.listSchedulesAction.mockResolvedValue({
+      ok: true,
+      data: [view({ extraCourses: ['curso-2'] })],
+    })
+    renderProvider()
+    await waitFor(() => expect(probe()).toContain('Plano A'))
+    expect(mocks.classes.setExtraCourseIds).toHaveBeenLastCalledWith(['2'])
+
+    mocks.saveScheduleAction.mockResolvedValueOnce({
+      ok: true,
+      data: view({ extraCourses: ['curso-2', 'curso-3'] }),
+    })
+    await act(() =>
+      // O curso da agenda e os repetidos saem da lista
+      current.api.setScheduleExtraCourses(['2', '3', '3', '657484']),
+    )
+    expect(mocks.saveScheduleAction.mock.calls[0]![1].extraCourses).toEqual([
+      'curso-2',
+      'curso-3',
+    ])
+    expect(current.api.currentSchedule!.extraCourseIds).toEqual(['2', '3'])
+
+    mocks.saveScheduleAction.mockResolvedValueOnce({
+      ok: false,
+      problem: { code: 'COURSE_NOT_FOUND', detail: 'x', status: 404 },
+    })
+    await act(() => current.api.setScheduleExtraCourses([]))
+    expect(current.api.currentSchedule!.extraCourseIds).toEqual(['2', '3'])
+
+    await act(() => current.api.setScheduleExtraCourses(['2', '3', '4', '5']))
+    expect(mocks.saveScheduleAction).toHaveBeenCalledTimes(2)
+  })
+
+  it('na conta, turma lida do SIGAA nem chega à API', async () => {
+    mocks.listSchedulesAction.mockResolvedValue({ ok: true, data: [view()] })
+    renderProvider()
+    await waitFor(() => expect(probe()).toContain('Plano A'))
+    act(() => current.api.addClassToSchedule({ ...section, source: 'sigaa' }))
+    expect(mocks.saveScheduleAction).not.toHaveBeenCalled()
+    expect(mocks.toastError).toHaveBeenCalled()
+  })
+
+  it('sem login, migra com cópia, e a equivalente troca de lugar com a da grade', async () => {
+    mocks.session.data = null
+    const legacy = {
+      id: '0b6f9a54-3c1e-4c55-9d43-0f8f1d1c2a10',
+      courseId: '657484',
+      courseSlug: 'eng-comp',
+      curriculumSlug: '2006-2',
+      year: 2026,
+      semester: 2,
+      name: 'Local',
+      createdAt: 1,
+      updatedAt: 1,
+      classes: [{ ...section, color: 'teal' as const }],
+    }
+    mocks.getAllSchedules.mockResolvedValue([legacy])
+    renderProvider()
+    await waitFor(() => expect(probe()).toContain('Local: SBL0056'))
+    expect(mocks.backupSchedulesOnce).toHaveBeenCalledWith([legacy])
+    expect(mocks.saveSchedule).toHaveBeenCalledWith(
+      expect.objectContaining({ schemaVersion: 2, extraCourseIds: [] }),
+    )
+    expect(mocks.backupSchedulesOnce.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.saveSchedule.mock.invocationCallOrder[0]!,
+    )
+
+    act(() =>
+      current.api.addClassToSchedule({
+        ...section,
+        id: 'outra',
+        code: 'EEL0056',
+        offeringCourseId: '2',
+      }),
+    )
+    expect(current.api.scheduleClasses).toEqual([
+      expect.objectContaining({
+        code: 'EEL0056',
+        color: 'teal',
+        countsAs: { kind: 'equivalent', forCode: 'SBL0056' },
+      }),
+    ])
+    expect(mocks.saveScheduleAction).not.toHaveBeenCalled()
+  })
+
+  it('sem login, a agenda abre mesmo se a cópia não puder ser gravada', async () => {
+    mocks.session.data = null
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mocks.backupSchedulesOnce.mockRejectedValue(new Error('sem espaço'))
+    mocks.getAllSchedules.mockResolvedValue([
+      {
+        id: 'a',
+        courseId: '657484',
+        courseSlug: 'eng-comp',
+        curriculumSlug: '2006-2',
+        year: 2026,
+        semester: 2,
+        name: 'Local',
+        createdAt: 1,
+        updatedAt: 1,
+        classes: [{ ...section, color: 'teal' }],
+      },
+    ])
+    renderProvider()
+    await waitFor(() => expect(probe()).toContain('Local: SBL0056'))
+    // Sem a cópia, a original não é sobrescrita
+    expect(mocks.saveSchedule).not.toHaveBeenCalled()
   })
 })

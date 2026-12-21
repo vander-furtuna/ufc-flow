@@ -247,6 +247,10 @@ A `main` foi apagada no remoto (D20). As branches já mescladas ficam por enquan
 - **Outros cursos na agenda — regras e API** (branch `feature/agenda-outros-cursos-api`, D107):
   - `gradeSlotOf` e `classifySubject` no `academic-core`: a equivalente ocupa a vaga da disciplina da grade.
   - Migration `0012_schedule_extra_courses`; `extraCourses` e `offers` nas respostas de agenda, na importação e na exportação dos dados.
+- **Outros cursos na agenda — dados no web e importação** (branch `feature/agenda-outros-cursos-web`, D107), sem mudança nas telas da agenda:
+  - Agendas locais no formato 2, com cópia da versão original; turmas dos cursos extras juntas às do curso, no modo local e na conta.
+  - A equivalente troca de lugar com a disciplina da grade; `setScheduleExtraCourses` grava os cursos extras nos dois modos.
+  - A importação leva os cursos extras e procura as turmas nas listas deles.
 - **Modelagem v2 fechada** ([modelagem.md](modelagem.md)), com 97 decisões (D1–D97) e 11 lacunas resolvidas (L1–L11).
 - **39 telas desenhadas** para desktop, mobile e extensão ([telas.md](telas.md)).
 

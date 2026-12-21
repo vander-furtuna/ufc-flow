@@ -1,3 +1,5 @@
+import type { CountsAs } from '@ufc-flow/academic-core'
+
 export type ScheduleTime = {
   id: string
   day: string
@@ -16,6 +18,12 @@ export type Instructor = {
   profileUrl: string
 }
 
+// Reserva de vagas de um curso numa turma: a mesma turma pode atender vários
+export type SectionOffer = {
+  courseId: string
+  reservedSeats: number
+}
+
 export type ClassSection = {
   id: string
   term: string
@@ -26,6 +34,12 @@ export type ClassSection = {
   validity: DateRange
   code: string
   name: string
+  // Turmas de outros cursos (D107); ids SIGAA dos cursos.
+  // Curso cuja lista trouxe a turma; ausente = curso da agenda
+  offeringCourseId?: string
+  offers?: SectionOffer[]
+  // De onde veio a turma. Só as da API entram numa agenda da conta
+  source?: 'api' | 'sigaa'
 }
 
 export type ScheduledClassColor =
@@ -44,6 +58,8 @@ export type ScheduledClassColor =
 
 export type ScheduledClass = ClassSection & {
   color: ScheduledClassColor
+  // O que a turma conta para o estudante, pela EC dele
+  countsAs?: CountsAs
   // Agenda na conta: horário ou docentes mudaram no SIGAA depois que a
   // turma entrou, ou a turma saiu do SIGAA
   changed?: boolean

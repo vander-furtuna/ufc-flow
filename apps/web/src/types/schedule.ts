@@ -16,4 +16,8 @@ export type Schedule = {
   createdAt: number
   updatedAt: number
   classes: ScheduledClass[]
+  // Formato no IndexedDB; ausente = 1 (antes das turmas de outros cursos)
+  schemaVersion?: number
+  // Ids SIGAA dos cursos extras de onde a agenda puxa turmas (D107)
+  extraCourseIds?: string[]
 }
