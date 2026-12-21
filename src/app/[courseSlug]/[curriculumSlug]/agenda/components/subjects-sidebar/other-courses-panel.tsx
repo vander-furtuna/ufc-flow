@@ -1,5 +1,6 @@
 'use client'
 
+import { CourseDynamicIcon } from '@/components/course-dynamic-icon'
 import { FloyCard } from '@/components/floy'
 import {
   Popover,
@@ -143,13 +144,17 @@ function CoursePicker({
             <li key={course.id}>
               <button
                 type="button"
-                className="hover:bg-accent w-full rounded-sm px-3 py-2 text-left text-sm transition-colors"
+                className="hover:bg-accent group/course flex w-full items-center gap-2.5 rounded-sm px-3 py-2 text-left text-sm transition-colors"
                 onClick={() => {
                   onPick(course.id)
                   setOpen(false)
                 }}
               >
-                {course.name}
+                <CourseDynamicIcon
+                  name={course.icon}
+                  className="text-muted-foreground group-hover/course:text-foreground/90 size-4 shrink-0 transition-colors"
+                />
+                <span className="min-w-0">{course.name}</span>
               </button>
             </li>
           ))}
