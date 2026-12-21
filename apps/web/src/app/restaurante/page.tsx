@@ -3,11 +3,9 @@
 import { useState, useMemo, useSyncExternalStore } from 'react'
 import Link from 'next/link'
 import { Logo } from '@/components/logo'
-import { ModeToggle } from '@/components/theme-toggle'
 import { CampusSelector } from './components/campus-selector'
-import { DayNavigator } from './components/day-navigator'
 import { MealTabs } from './components/meal-tabs'
-import { MealCard } from './components/meal-card'
+import { MealCard, countMealItems, filterMeal } from './components/meal-card'
 import { RuEmptyState } from './components/ru-empty-state'
 import { RuSkeleton } from './components/ru-skeleton'
 import {
@@ -17,9 +15,17 @@ import {
 import { WeekNavigator } from './components/week-navigator'
 import { WeekMealTabs } from './components/week-meal-tabs'
 import { WeekBoard, WeekSkeleton } from './components/week-board'
+import { WeekDayStrip, type WeekDayInfo } from './components/week-day-strip'
+import { RuOptionsMenu, RU_RECHARGE_URL } from './components/ru-options-menu'
+import { ActiveFiltersBar } from './components/active-filters-bar'
+import { FloyVegetarianHint } from './components/floy-vegetarian-hint'
 import { useRuMenu } from '@/hooks/use-ru-menu'
 import { useRuMenuWeek } from '@/hooks/use-ru-menu-week'
-import { getFortalezaTodayDate, getMondayOfWeek } from '@/lib/ru-scraper'
+import {
+  getFortalezaTodayDate,
+  getMondayOfWeek,
+  getWeekDaysRange,
+} from '@/lib/ru-scraper'
 import {
   DEFAULT_CAMPUS_ID,
   UFC_CAMPUSES,
@@ -30,17 +36,48 @@ import {
   type WeekMealFilter,
 } from '@/types/ru'
 import {
+  ArrowSquareOutIcon,
   ArrowsClockwiseIcon,
   BroomIcon,
   CalendarBlankIcon,
+  CoffeeIcon,
   ColumnsIcon,
   CreditCardIcon,
+  ForkKnifeIcon,
+  MoonIcon,
   WarningCircleIcon,
+  type Icon,
 } from '@phosphor-icons/react'
 import { AppSearchBar } from '@/components/app-search-bar'
 import { DietaryFilters } from './components/dietary-filters'
 import type { DietaryType } from './components/dietary-badge'
 import { cn } from '@/lib/utils'
+
+const MEAL_COLUMNS: { type: MealType; label: string; icon: Icon }[] = [
+  { type: 'desjejum', label: 'Desjejum', icon: CoffeeIcon },
+  { type: 'almoco', label: 'Almoço', icon: ForkKnifeIcon },
+  { type: 'jantar', label: 'Jantar', icon: MoonIcon },
+]
+
+/** "hoje às 10:42" ou "em 18/10 às 10:42", no fuso de Fortaleza. */
+function formatUpdatedAt(updatedAt?: string): string | null {
+  if (!updatedAt) return null
+  const date = new Date(updatedAt)
+  if (Number.isNaN(date.getTime())) return null
+
+  const day = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Fortaleza',
+  }).format(date)
+  const time = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Fortaleza',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date)
+
+  if (day === getFortalezaTodayDate()) return `hoje às ${time}`
+  const [, mm, dd] = day.split('-')
+  return `em ${dd}/${mm} às ${time}`
+}
 
 function getDefaultMealType(): MealType {
   const now = new Date()
@@ -176,6 +213,14 @@ export default function RestaurantePage() {
     else if (type === 'lactose') setLactoseFree((v) => !v)
   }
 
+  const clearDietaryFilters = () => {
+    setOnlyVegetarian(false)
+    setGlutenFree(false)
+    setLactoseFree(false)
+  }
+
+  const isAnyDietaryActive = onlyVegetarian || glutenFree || lactoseFree
+
   // Persiste campus selecionado e emite atualização
   const handleSelectCampus = (id: CampusId) => {
     try {
@@ -215,7 +260,14 @@ export default function RestaurantePage() {
     date: selectedDate,
   })
 
-  // Hook de busca do cardápio semanal via TanStack Query e IndexedDB
+  const today = getFortalezaTodayDate()
+  const currentDate = dayData?.date || selectedDate || today
+
+  // Dias úteis da semana do dia aberto, para a faixa de dias
+  const dayWeek = useMemo(() => getWeekDaysRange(currentDate), [currentDate])
+
+  // Hook de busca do cardápio semanal. Na visão de Dia ele alimenta a faixa
+  // da semana (dias sem cardápio e, no desktop, o prato principal de cada dia).
   const {
     data: weekData,
     isLoading: isWeekLoading,
@@ -225,8 +277,8 @@ export default function RestaurantePage() {
     isFetching: isWeekFetching,
   } = useRuMenuWeek({
     campusId: selectedCampusId,
-    date: selectedWeekDate || selectedDate,
-    enabled: viewMode === 'week',
+    date:
+      viewMode === 'week' ? selectedWeekDate || selectedDate : dayWeek.monday,
   })
 
   // Refeição ativa diária calculada de forma pura e reativa
@@ -255,10 +307,11 @@ export default function RestaurantePage() {
     [selectedCampusId],
   )
 
-  const today = getFortalezaTodayDate()
-  const isToday = !selectedDate
-    ? !dayData?.date || dayData.date === today
-    : selectedDate === today
+  const isToday = currentDate === today
+
+  // Refeição do horário, destacada no desktop com o selo "agora"
+  const mealNow: MealType | null =
+    isClient && isToday ? getDefaultMealType() : null
 
   const currentMonday = useMemo(() => getMondayOfWeek(), [])
   const isCurrentWeek = useMemo(() => {
@@ -269,7 +322,41 @@ export default function RestaurantePage() {
   const isFetching = viewMode === 'week' ? isWeekFetching : isDayFetching
   const isLoading = viewMode === 'week' ? isWeekLoading : isDayLoading
 
-  const activeMealData = dayData?.meals ? dayData.meals[activeMeal] : null
+  // Informações de cada dia da faixa: se tem cardápio e o prato principal
+  const dayInfo = useMemo(() => {
+    if (!weekData || weekData.weekStartDate !== dayWeek.monday) return undefined
+    const info: Record<string, WeekDayInfo> = {}
+    for (const day of weekData.days) {
+      const principal = day.meals.almoco?.categories.find((cat) =>
+        cat.category.toLowerCase().includes('principal'),
+      )
+      info[day.date] = {
+        hasMenu: !day.isClosedOrEmpty,
+        preview: principal?.items[0]?.name,
+      }
+    }
+    return info
+  }, [weekData, dayWeek.monday])
+
+  // Quantos itens do dia os filtros de dieta esconderam
+  const hiddenByDietaryCount = useMemo(() => {
+    if (!dayData?.meals || !isAnyDietaryActive) return 0
+    return MEAL_COLUMNS.reduce((acc, { type }) => {
+      const meal = dayData.meals[type]
+      if (!meal || meal.isEmpty) return acc
+      const visible = filterMeal({
+        meal,
+        onlyVegetarian,
+        glutenFree,
+        lactoseFree,
+      }).totalItemsCount
+      return acc + countMealItems(meal) - visible
+    }, 0)
+  }, [dayData, isAnyDietaryActive, onlyVegetarian, glutenFree, lactoseFree])
+
+  const updatedLabel = formatUpdatedAt(
+    viewMode === 'week' ? weekData?.updatedAt : dayData?.updatedAt,
+  )
 
   // Verifica disponibilidade de refeições na semana para habilitar as abas
   const weekHasDesjejum = useMemo(() => {
@@ -290,135 +377,116 @@ export default function RestaurantePage() {
     )
   }, [weekData])
 
+  const showDayMeals =
+    viewMode === 'day' && !isDayLoading && !isDayError && dayData
+
   return (
-    <div className="flex min-h-dvh w-full justify-center px-3 pt-4 pb-28 sm:px-6 sm:pt-6">
+    <div className="flex min-h-dvh w-full justify-center px-3 pt-2 pb-28 sm:px-6 sm:pt-6">
       <div
         className={cn(
-          'flex w-full flex-col gap-6 transition-all duration-300',
+          'flex w-full flex-col gap-4 transition-all duration-300 sm:gap-5',
           viewMode === 'week' ? 'max-w-7xl' : 'max-w-5xl',
         )}
       >
-        {/* Header do UFC Flow */}
-        <header className="flex h-16 w-full shrink-0 items-center justify-between">
+        {/* Header: o que se usa sempre fica à mostra; o resto vai para o ⋯ */}
+        <header className="flex h-14 w-full shrink-0 items-center gap-1.5 sm:h-16 sm:gap-2">
           <Link href="/" aria-label="Retornar para o início">
-            <Logo className="h-10 sm:h-12" isResponsive />
+            <Logo className="h-9 sm:h-12" isResponsive />
           </Link>
 
-          <div className="flex items-center gap-2">
-            <CampusSelector
-              selectedCampusId={selectedCampusId}
-              onSelectCampus={handleSelectCampus}
-              disabled={isLoading || isFetching}
-            />
-            <ViewSwitcher
-              options={VIEW_MODE_OPTIONS}
-              value={viewMode}
-              onValueChange={handleSelectViewMode}
-              ariaLabel="Modo de visualização do cardápio"
-              disabled={isLoading || isFetching}
-            />
-            <ModeToggle />
-          </div>
+          <div className="flex-1" />
+
+          <CampusSelector
+            selectedCampusId={selectedCampusId}
+            onSelectCampus={handleSelectCampus}
+            disabled={isLoading || isFetching}
+          />
+          <ViewSwitcher
+            options={VIEW_MODE_OPTIONS}
+            value={viewMode}
+            onValueChange={handleSelectViewMode}
+            ariaLabel="Modo de visualização do cardápio"
+            disabled={isLoading || isFetching}
+            className="hidden sm:flex"
+          />
+          <RuOptionsMenu
+            viewMode={viewMode}
+            onSelectViewMode={handleSelectViewMode}
+          />
         </header>
 
-        {/* Título & Navegador de Datas/Semanas */}
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3 sm:gap-4">
-            <div>
-              <h1 className="font-clash text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-                Cardápio do RU
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Restaurante Universitário • {currentCampusInfo.name}
-                {currentCampusInfo.units &&
-                  ` (${currentCampusInfo.units.join(', ')})`}
-              </p>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
-              {isFetching && !isLoading && (
-                <div className="flex animate-pulse items-center gap-1.5 text-xs text-muted-foreground">
-                  <ArrowsClockwiseIcon
-                    weight="bold"
-                    className="size-3.5 animate-spin"
-                  />
-                  <span className="hidden sm:inline">
-                    Atualizando cardápio...
-                  </span>
-                </div>
-              )}
-
-              <a
-                href="https://si3.ufc.br/public/jsp/restaurante_universitario/consulta_comensal_ru.jsf"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center gap-2 rounded-full border border-border/80 bg-accent/60 px-4 py-2 text-xs font-medium text-foreground shadow-xs backdrop-blur-md transition-all hover:border-border hover:bg-accent active:scale-95 sm:text-sm"
-                title="Recarregar cartão do RU (SI3)"
-                aria-label="Recarregar cartão do RU"
-              >
-                <CreditCardIcon
-                  weight="bold"
-                  className="size-4 shrink-0 text-primary transition-transform group-hover:scale-110"
-                />
-                <span className="hidden font-medium sm:inline-block">
-                  Recarga
-                </span>
-                <span className="inline-block sm:hidden">+</span>
-              </a>
-            </div>
+        {/* Título */}
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-clash text-[28px] leading-tight font-semibold tracking-tight text-foreground sm:text-4xl">
+              Cardápio do RU
+            </h1>
+            <p className="mt-0.5 hidden text-sm text-muted-foreground sm:block">
+              {currentCampusInfo.fullName}
+              {currentCampusInfo.units &&
+                ` · ${currentCampusInfo.units.join(', ')}`}
+            </p>
           </div>
 
-          {/* Navegação: Dia ou Semana */}
-          {viewMode === 'day' ? (
-            <DayNavigator
-              currentDate={
-                dayData?.date || selectedDate || getFortalezaTodayDate()
-              }
-              currentLabel={dayData?.currentLabel}
-              prevDate={dayData?.prevDate || null}
-              prevLabel={dayData?.prevLabel || null}
-              nextDate={dayData?.nextDate || null}
-              nextLabel={dayData?.nextLabel || null}
-              onNavigate={(newDate) => setSelectedDate(newDate)}
-              onResetToday={() => setSelectedDate(undefined)}
-              isToday={isToday}
-              isLoading={isDayLoading}
-            />
-          ) : (
-            <WeekNavigator
-              label={weekData?.label}
-              weekStartDate={
-                weekData?.weekStartDate ||
-                (selectedWeekDate
-                  ? getMondayOfWeek(selectedWeekDate)
-                  : currentMonday)
-              }
-              prevWeekDate={weekData?.prevWeekDate || null}
-              nextWeekDate={weekData?.nextWeekDate || null}
-              onNavigate={(newDate) => setSelectedWeekDate(newDate)}
-              onResetCurrentWeek={() => setSelectedWeekDate(undefined)}
-              isCurrentWeek={isCurrentWeek}
-              isLoading={isWeekLoading}
-            />
+          {isFetching && !isLoading && (
+            <div className="flex shrink-0 animate-pulse items-center gap-1.5 pb-1 text-xs text-muted-foreground">
+              <ArrowsClockwiseIcon
+                weight="bold"
+                className="size-3.5 animate-spin"
+              />
+              <span className="hidden sm:inline">Atualizando cardápio...</span>
+            </div>
           )}
         </div>
 
-        {/* Abas de Refeições (Dia ou Semana) */}
+        {/* Navegação: faixa da semana (Dia) ou navegador de semanas (Semana) */}
+        {viewMode === 'day' ? (
+          <WeekDayStrip
+            days={dayWeek.allDays}
+            selectedDate={currentDate}
+            today={today}
+            dayInfo={dayInfo}
+            onSelectDay={(date) => setSelectedDate(date)}
+            onPrevWeek={() => setSelectedDate(dayWeek.prevWeek)}
+            onNextWeek={() => setSelectedDate(dayWeek.nextWeek)}
+            onResetToday={() => setSelectedDate(undefined)}
+            disabled={isDayLoading}
+          />
+        ) : (
+          <WeekNavigator
+            label={weekData?.label}
+            weekStartDate={
+              weekData?.weekStartDate ||
+              (selectedWeekDate
+                ? getMondayOfWeek(selectedWeekDate)
+                : currentMonday)
+            }
+            prevWeekDate={weekData?.prevWeekDate || null}
+            nextWeekDate={weekData?.nextWeekDate || null}
+            onNavigate={(newDate) => setSelectedWeekDate(newDate)}
+            onResetCurrentWeek={() => setSelectedWeekDate(undefined)}
+            isCurrentWeek={isCurrentWeek}
+            isLoading={isWeekLoading}
+          />
+        )}
+
+        {/* Abas de Refeições. No Dia elas ficam presas no topo ao rolar e
+            somem no desktop, que mostra as 3 refeições lado a lado. */}
         {viewMode === 'day'
-          ? !isDayLoading &&
-            !dayData?.isClosedOrEmpty && (
-              <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+          ? showDayMeals &&
+            !dayData.isClosedOrEmpty && (
+              <div className="sticky top-0 z-30 -mx-3 bg-background/95 px-3 py-2 backdrop-blur-md sm:-mx-6 sm:px-6 lg:hidden">
                 <MealTabs
                   activeMeal={activeMeal}
                   onSelectMeal={(m) => setUserSelectedMeal(m)}
                   hasDesjejum={Boolean(
-                    dayData?.meals.desjejum && !dayData.meals.desjejum.isEmpty,
+                    dayData.meals.desjejum && !dayData.meals.desjejum.isEmpty,
                   )}
                   hasAlmoco={Boolean(
-                    dayData?.meals.almoco && !dayData.meals.almoco.isEmpty,
+                    dayData.meals.almoco && !dayData.meals.almoco.isEmpty,
                   )}
                   hasJantar={Boolean(
-                    dayData?.meals.jantar && !dayData.meals.jantar.isEmpty,
+                    dayData.meals.jantar && !dayData.meals.jantar.isEmpty,
                   )}
                 />
               </div>
@@ -435,6 +503,24 @@ export default function RestaurantePage() {
                 />
               </div>
             )}
+
+        {/* Filtros de dieta ligados, com quantos itens esconderam */}
+        <ActiveFiltersBar
+          isDietaryActive={isDietaryActive}
+          onToggleFilter={toggleDietaryFilter}
+          onClearAll={clearDietaryFilters}
+          hiddenCount={viewMode === 'day' ? hiddenByDietaryCount : undefined}
+        />
+
+        {showDayMeals && !dayData.isClosedOrEmpty && (
+          <FloyVegetarianHint
+            meals={dayData.meals}
+            activeMeal={activeMeal}
+            glutenFree={glutenFree}
+            lactoseFree={lactoseFree}
+            onSelectMeal={(m) => setUserSelectedMeal(m)}
+          />
+        )}
 
         {/* Conteúdo Principal do Cardápio */}
         <main className="h-full w-full">
@@ -473,15 +559,53 @@ export default function RestaurantePage() {
                 onResetToday={() => setSelectedDate(undefined)}
                 isToday={isToday}
               />
-            ) : (
-              <MealCard
-                meal={activeMealData}
-                searchQuery={searchQuery}
-                onlyVegetarian={onlyVegetarian}
-                glutenFree={glutenFree}
-                lactoseFree={lactoseFree}
-              />
-            )
+            ) : dayData ? (
+              <div className="grid items-start gap-6 lg:grid-cols-3 lg:gap-4">
+                {MEAL_COLUMNS.map(({ type, label, icon: MealIcon }) => {
+                  const isNow = mealNow === type
+
+                  return (
+                    <section
+                      key={type}
+                      aria-label={label}
+                      className={cn(
+                        'flex-col gap-4 lg:flex lg:rounded-3xl lg:p-5',
+                        type === activeMeal ? 'flex' : 'hidden',
+                        isNow
+                          ? 'lg:border-2 lg:border-primary'
+                          : 'lg:border lg:border-border',
+                      )}
+                    >
+                      <header className="hidden items-center gap-2.5 lg:flex">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-foreground/90">
+                          <MealIcon weight="bold" className="size-4.5" />
+                        </span>
+                        <h2 className="flex-1 font-clash text-xl font-semibold text-foreground">
+                          {label}
+                        </h2>
+                        {isNow && (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/10 px-2 py-0.5 text-xs font-semibold text-cyan-800 dark:text-cyan-200">
+                            <span
+                              aria-hidden
+                              className="size-1.5 rounded-full bg-cyan-700 dark:bg-cyan-400"
+                            />
+                            agora
+                          </span>
+                        )}
+                      </header>
+
+                      <MealCard
+                        meal={dayData.meals[type]}
+                        searchQuery={searchQuery}
+                        onlyVegetarian={onlyVegetarian}
+                        glutenFree={glutenFree}
+                        lactoseFree={lactoseFree}
+                      />
+                    </section>
+                  )
+                })}
+              </div>
+            ) : null
           ) : isWeekLoading ? (
             <WeekSkeleton />
           ) : isWeekError ? (
@@ -517,6 +641,37 @@ export default function RestaurantePage() {
             />
           ) : null}
         </main>
+
+        {/* Rodapé: hora da última leitura e recarga do cartão */}
+        <footer className="flex flex-wrap items-center gap-3">
+          {updatedLabel && (
+            <p className="min-w-48 flex-1 text-[13px] text-muted-foreground">
+              Atualizado {updatedLabel}, a partir do site da UFC.
+            </p>
+          )}
+          <a
+            href={RU_RECHARGE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex w-full items-center gap-3 rounded-2xl border border-border px-3 py-2.5 text-foreground transition-colors hover:bg-accent sm:w-auto"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-foreground/90">
+              <CreditCardIcon weight="bold" className="size-4.5" />
+            </span>
+            <span className="flex flex-1 flex-col">
+              <span className="text-sm font-semibold">
+                Recarregar cartão do RU
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Abre o SI3 da UFC
+              </span>
+            </span>
+            <ArrowSquareOutIcon
+              weight="bold"
+              className="size-4.5 text-muted-foreground"
+            />
+          </a>
+        </footer>
       </div>
 
       {/* Dock Inferior Flutuante Padrão UFC Flow */}
@@ -527,7 +682,7 @@ export default function RestaurantePage() {
           onChange={setSearchQuery}
           onClear={() => setSearchQuery('')}
           currentNavId="restaurante"
-          isFilterActive={onlyVegetarian || glutenFree || lactoseFree}
+          isFilterActive={isAnyDietaryActive}
           filterToolbar={
             <>
               <div className="relative flex min-w-0 flex-1">
@@ -541,13 +696,9 @@ export default function RestaurantePage() {
                 <div className="h-4 w-px bg-muted-foreground/50" />
                 <button
                   type="button"
-                  onClick={() => {
-                    setOnlyVegetarian(false)
-                    setGlutenFree(false)
-                    setLactoseFree(false)
-                  }}
+                  onClick={clearDietaryFilters}
                   className="text-foreground/90 transition-all ease-in-out hover:text-foreground not-disabled:active:scale-90 disabled:opacity-40"
-                  disabled={!onlyVegetarian && !glutenFree && !lactoseFree}
+                  disabled={!isAnyDietaryActive}
                   title="Limpar filtros"
                   aria-label="Limpar filtros de dieta"
                 >

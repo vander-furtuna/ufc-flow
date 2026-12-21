@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import type { IconProps } from '@phosphor-icons/react'
-import type { Meal, MealCategory, MenuItem } from '@/types/ru'
+import type { Meal, MealCategory } from '@/types/ru'
 
 export interface MealCardProps {
   meal: Meal | null
@@ -16,20 +16,8 @@ export interface CategoryMeta {
   isHero: boolean
 }
 
-export interface CategoryHeaderProps {
-  title: string
-  meta: CategoryMeta
-  isVegetarian?: boolean
-  variant?: 'hero' | 'compact'
-}
-
-export interface MealItemRowProps {
-  item: MenuItem
-  variant?: 'hero' | 'compact'
-}
-
-export interface CategoryCardProps {
-  category: MealCategory
+export interface CategoryListProps {
+  categories: MealCategory[]
   className?: string
 }
 
