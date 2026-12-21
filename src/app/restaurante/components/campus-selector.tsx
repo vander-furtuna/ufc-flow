@@ -32,7 +32,7 @@ export function CampusSelector({
         <button
           type="button"
           className={cn(
-            'group bg-accent/60 hover:bg-accent/80 border-border/80 text-foreground flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium shadow-xs backdrop-blur-md transition-all active:scale-98 sm:text-sm',
+            'group bg-accent/60 hover:bg-accent/80 border-border/80 text-foreground flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-medium shadow-xs backdrop-blur-md transition-all active:scale-98 sm:text-sm',
             disabled && 'cursor-not-allowed opacity-60',
           )}
           aria-label="Selecionar campus do Restaurante Universitário"
@@ -41,7 +41,7 @@ export function CampusSelector({
             weight="bold"
             className="text-primary size-4 shrink-0 transition-transform group-hover:scale-110"
           />
-          <span className="hidden max-w-32.5 truncate font-medium tracking-tight sm:inline-block sm:max-w-none">
+          <span className="max-w-28 truncate font-medium tracking-tight sm:max-w-none">
             {currentCampus.name}
           </span>
           <CaretDownIcon
