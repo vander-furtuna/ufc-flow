@@ -152,7 +152,7 @@ export function AgendaRow({
     <li
       {...props}
       className={cn(
-        'border-border flex scroll-mt-16 gap-3 border-t py-3',
+        'border-border relative flex scroll-mt-16 gap-3 border-t py-3',
         className,
       )}
     >

@@ -205,7 +205,7 @@ export function ListView({
       )}
       <div
         data-agenda-scroll
-        className="md:calendar-scrollbar min-h-0 w-full flex-1 overflow-y-auto pb-32 md:pr-2"
+        className="md:calendar-scrollbar relative min-h-0 w-full flex-1 overflow-y-auto pb-32 md:pr-2"
       >
         {isLoading && !hasData ? (
           <ListSkeleton />
