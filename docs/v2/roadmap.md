@@ -187,11 +187,11 @@ flowchart LR
   - A resposta lista os itens não encontrados.
   - O diálogo pede confirmação do curso quando a EC antiga existe em mais de um curso.
 - [x] Anônimo continua 100% local.
-- [ ] Outros cursos na agenda (D107), em quatro PRs:
+- [x] Outros cursos na agenda (D107), em quatro PRs:
   - [x] Regras e API: vaga por equivalência no `academic-core`, `extraCourses` e `offers` na API.
   - [x] Dados no web: agendas locais no formato 2, turmas dos cursos extras e importação.
   - [x] Telas: abas, diálogo de cursos e turmas de outros cursos.
-  - [ ] Cabeçalho compacto, depois do desenho no Figma.
+  - [x] Cabeçalho compacto, conforme o desenho no Figma.
 - [x] Redesenho da página da agenda conforme `Agenda-Notificacoes` e `Mobile-Agenda` (resumo "Na agenda", calendário da semana, aviso compacto e barra do celular), feito no PR 7.3. A lista de disciplinas do curso continua abaixo do resumo, porque é por ela que as turmas entram na agenda e o mockup não mostra outro caminho.
 
 **Pronto quando:** uma agenda criada anônima é importada no login sem duplicar, e uma mudança de horário no SIGAA aparece como aviso na agenda.

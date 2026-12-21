@@ -256,7 +256,10 @@ A `main` foi apagada no remoto (D20). As branches já mescladas ficam por enquan
   - Em Outros cursos, até 3 cursos extras, com o selo do que cada disciplina conta (da grade, equivalente, equivalente junto de outra, optativa livre).
   - Diálogo da disciplina com as turmas do curso, de outros cursos e das equivalentes, e "Já concluída" no lugar do marcador do card; o card inteiro abre o diálogo.
   - Calendário ocupa a altura toda em telas altas e marca a meia hora; o tutorial explica as abas.
-  - O cabeçalho ainda é o antigo: o compacto espera o desenho no Figma.
+- **Outros cursos na agenda — cabeçalho** (branch `feature/agenda-cabecalho`, D107), conforme a página "Schedule Planner v2 — Cabeçalho (proposta)" do design system no Figma:
+  - Nome do curso numa linha; embaixo, o semestre, a grade usada e quantos cursos extras a agenda tem (o chip abre a aba Outros cursos).
+  - Seletor de semestre igual ao da grade, com o botão de atualizar as turmas ao lado; sai o campo "Semestre letivo".
+  - No celular, o sino e o menu da conta ficam na gaveta, ao lado do nome; os avisos ficam abaixo das abas, como no desktop.
 - **Modelagem v2 fechada** ([modelagem.md](modelagem.md)), com 97 decisões (D1–D97) e 11 lacunas resolvidas (L1–L11).
 - **39 telas desenhadas** para desktop, mobile e extensão ([telas.md](telas.md)).
 
