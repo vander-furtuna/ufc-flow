@@ -10,7 +10,7 @@ import {
   type AgendaMonth,
 } from '../lib/agenda'
 
-const UPCOMING_LIMIT = 5
+const UPCOMING_LIMIT = 4
 
 function whenLabel(day: AgendaDay) {
   const inDays = daysUntil(day)
@@ -52,7 +52,7 @@ export function UpcomingEvents({
           ))}
         </ul>
       ) : days.length > 0 ? (
-        <ol className="grid">
+        <ol className="grid grid-cols-1">
           {days.map((day) => {
             const inDays = daysUntil(day)
             const event = day.events.find((e) => e.isImportant) ?? day.events[0]
@@ -61,7 +61,8 @@ export function UpcomingEvents({
                 <button
                   type="button"
                   onClick={() => onShowDay(day)}
-                  className="hover:bg-accent focus-visible:ring-ring flex w-full flex-col gap-0.5 rounded-lg px-2 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
+                  title={event.title}
+                  className="hover:bg-accent focus-visible:ring-ring flex w-full flex-col gap-0.5 rounded-lg px-2 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
                 >
                   <span
                     className={cn(
@@ -75,7 +76,7 @@ export function UpcomingEvents({
                   >
                     {whenLabel(day)}
                   </span>
-                  <span className="text-foreground line-clamp-2 text-sm">
+                  <span className="text-foreground truncate text-sm">
                     {event.title}
                     {day.events.length > 1 &&
                       ` e mais ${day.events.length - 1}`}
@@ -122,11 +123,11 @@ const LEGEND = [
 ]
 
 /** Legenda das marcas da lista, no painel lateral. */
-export function AgendaLegend() {
+export function AgendaLegend({ className }: { className?: string }) {
   return (
     <section
       aria-labelledby="legend-title"
-      className="flex flex-col gap-2 px-2"
+      className={cn('flex flex-col gap-2 px-2', className)}
     >
       <h2
         id="legend-title"

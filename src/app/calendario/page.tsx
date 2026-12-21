@@ -229,14 +229,14 @@ export default function AcademicCalendarPage() {
               </div>
 
               {isDesktop && (
-                <aside className="md:calendar-scrollbar hidden w-80 shrink-0 flex-col gap-6 overflow-y-auto pb-32 md:flex">
+                <aside className="hidden w-80 shrink-0 flex-col gap-5 overflow-hidden pt-1 md:flex">
                   {notice}
                   <UpcomingEvents
                     months={agenda}
                     isLoading={isLoading}
                     onShowDay={showDay}
                   />
-                  <AgendaLegend />
+                  <AgendaLegend className="hidden [@media(min-height:760px)]:flex" />
                 </aside>
               )}
             </div>
