@@ -18,7 +18,7 @@ export function SemesterSelector() {
   } = useClass()
 
   return (
-    <div className="flex items-center gap-0.5" id="tour-semester-selector">
+    <div className="flex items-stretch gap-0.5" id="tour-semester-selector">
       <SelectSemesterDialog
         // Remonta quando o semestre muda para o diálogo abrir no valor atual
         key={`${currentYear}-${currentSemester}`}
