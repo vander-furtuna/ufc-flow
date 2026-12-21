@@ -16,7 +16,7 @@ import { SubjectsList } from './subjects-list'
 import { OtherCoursesPanel } from './other-courses-panel'
 import { cn } from '@/lib/utils'
 
-type SidebarTab = 'own' | 'others'
+export type SidebarTab = 'own' | 'others'
 
 function SidebarTabs({
   tab,
@@ -39,6 +39,7 @@ function SidebarTabs({
     <div
       role="tablist"
       aria-label="Disciplinas"
+      id="tour-sidebar-tabs"
       className="bg-accent/60 border-border/60 flex w-full shrink-0 rounded-full border p-1"
     >
       {options.map((option) => (
@@ -64,17 +65,36 @@ export function SubjectsSidebar({
   onDownloadSchedule,
   startTutorial,
   wasTutorialShown,
+  tab: controlledTab,
+  onTabChange,
+  tourLayout,
 }: {
   onDownloadSchedule?: () => void
   startTutorial?: () => void
   wasTutorialShown?: boolean
+  // A página controla a aba para o tutorial poder trocar de aba
+  tab?: SidebarTab
+  onTabChange?: (tab: SidebarTab) => void
+  // Durante o tutorial no celular, abre ou fecha a gaveta conforme o passo
+  tourLayout?: 'sidebar-focus' | 'calendar-focus' | 'balanced'
 }) {
   const isMobile = useMediaQuery('(max-width: 768px)')
-  const [isMobileMenuExpanded, setIsMobileMenuExpanded] = useState(false)
+  const [isMobileMenuOpen, setIsMobileMenuExpanded] = useState(false)
+  const isMobileMenuExpanded =
+    tourLayout === 'sidebar-focus'
+      ? true
+      : tourLayout === 'calendar-focus'
+        ? false
+        : isMobileMenuOpen
 
   const { isClassLoading } = useClass()
   const { currentSchedule } = useSchedule()
-  const [tab, setTab] = useState<SidebarTab>('own')
+  const [localTab, setLocalTab] = useState<SidebarTab>('own')
+  const tab = controlledTab ?? localTab
+  const setTab = (next: SidebarTab) => {
+    setLocalTab(next)
+    onTabChange?.(next)
+  }
   const extraCount = currentSchedule?.extraCourseIds?.length ?? 0
   const tabs = (
     <SidebarTabs tab={tab} onChange={setTab} extraCount={extraCount} />
@@ -90,7 +110,7 @@ export function SubjectsSidebar({
         <button
           className="bg-accent text-foreground/90 hover:bg-accent/80 group/mobile-menu relative flex size-10 shrink-0 items-center justify-center rounded-full border transition-all"
           data-state={isMobileMenuExpanded ? 'expanded' : 'collapsed'}
-          onClick={() => setIsMobileMenuExpanded(!isMobileMenuExpanded)}
+          onClick={() => setIsMobileMenuExpanded(!isMobileMenuOpen)}
         >
           <CaretUpIcon
             weight="bold"

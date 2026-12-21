@@ -56,8 +56,11 @@ export function OtherCoursesPanel() {
   const freeElectiveHours = selectedCurriculum?.maxOptativeFreeHours
 
   return (
-    <div className="flex w-full flex-col gap-4">
-      <div className="flex w-full flex-wrap items-center gap-2">
+    <div className="flex w-full flex-col gap-4 md:pt-4">
+      <div
+        className="flex w-full flex-wrap items-center gap-2"
+        id="tour-other-courses"
+      >
         {extraCourses.map((course) => (
           <span
             key={course.id}

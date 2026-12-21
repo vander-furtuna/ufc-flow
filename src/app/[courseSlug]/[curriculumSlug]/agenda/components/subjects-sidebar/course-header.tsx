@@ -21,7 +21,10 @@ export function CourseHeader({
   const extraCount = currentSchedule?.extraCourseIds?.length ?? 0
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2.5">
+    <div
+      className="flex w-full min-w-0 flex-col gap-2.5"
+      id="tour-course-header"
+    >
       <h2
         className={cn(
           'text-foreground/90 font-clash truncate font-semibold',
