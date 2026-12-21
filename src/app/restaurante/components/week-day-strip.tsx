@@ -119,110 +119,109 @@ export function WeekDayStrip({
         </div>
       </div>
 
-      <div
-        role="group"
-        aria-label="Dias da semana"
-        className="grid grid-cols-5 gap-1.5 lg:gap-3"
-      >
-        {days.map((date) => {
-          const d = parseDate(date)
-          const isSelected = date === selectedDate
-          const isToday = date === today
-          const info = dayInfo?.[date]
-          const noMenu = info?.hasMenu === false
+      <fieldset className="m-0 min-w-0 border-0 p-0">
+        <legend className="sr-only">Dias da semana</legend>
+        <div className="grid grid-cols-5 gap-1.5 lg:gap-3">
+          {days.map((date) => {
+            const d = parseDate(date)
+            const isSelected = date === selectedDate
+            const isToday = date === today
+            const info = dayInfo?.[date]
+            const noMenu = info?.hasMenu === false
 
-          const ariaLabel = [
-            `${WEEKDAYS_LONG[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`,
-            isToday && 'hoje',
-            noMenu && 'sem cardápio publicado',
-          ]
-            .filter(Boolean)
-            .join(', ')
+            const ariaLabel = [
+              `${WEEKDAYS_LONG[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`,
+              isToday && 'hoje',
+              noMenu && 'sem cardápio publicado',
+            ]
+              .filter(Boolean)
+              .join(', ')
 
-          return (
-            <button
-              key={date}
-              type="button"
-              onClick={() => onSelectDay(date)}
-              disabled={disabled}
-              aria-pressed={isSelected}
-              aria-label={ariaLabel}
-              className={cn(
-                'flex h-15 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors select-none disabled:cursor-not-allowed lg:h-auto lg:items-stretch lg:gap-1 lg:border lg:px-3.5 lg:py-3 lg:text-left',
-                isSelected
-                  ? 'bg-primary text-primary-foreground lg:border-primary'
-                  : 'text-foreground hover:bg-accent lg:border-border',
-                !isSelected && isToday && 'text-cyan-700 dark:text-cyan-400',
-                !isSelected && !isToday && noMenu && 'text-muted-foreground',
-              )}
-            >
-              <span className="flex flex-col items-center lg:flex-row lg:items-baseline lg:gap-2">
+            return (
+              <button
+                key={date}
+                type="button"
+                onClick={() => onSelectDay(date)}
+                disabled={disabled}
+                aria-pressed={isSelected}
+                aria-label={ariaLabel}
+                className={cn(
+                  'flex h-15 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl transition-colors select-none disabled:cursor-not-allowed lg:h-auto lg:items-stretch lg:gap-1 lg:border lg:px-3.5 lg:py-3 lg:text-left',
+                  isSelected
+                    ? 'bg-primary text-primary-foreground lg:border-primary'
+                    : 'text-foreground hover:bg-accent lg:border-border',
+                  !isSelected && isToday && 'text-cyan-700 dark:text-cyan-400',
+                  !isSelected && !isToday && noMenu && 'text-muted-foreground',
+                )}
+              >
+                <span className="flex flex-col items-center lg:flex-row lg:items-baseline lg:gap-2">
+                  <span
+                    className={cn(
+                      'text-xs font-medium lg:text-[13px]',
+                      isSelected
+                        ? 'text-primary-foreground/80'
+                        : 'text-muted-foreground',
+                    )}
+                  >
+                    {WEEKDAYS_SHORT[d.getDay()]}
+                  </span>
+                  <span className="font-clash text-xl leading-6 font-semibold lg:text-[22px]">
+                    {d.getDate()}
+                  </span>
+                  {isToday && (
+                    <span
+                      className={cn(
+                        'ml-auto hidden items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold lg:inline-flex',
+                        isSelected
+                          ? 'text-primary-foreground bg-cyan-400/20'
+                          : 'bg-cyan-500/10 text-cyan-800 dark:text-cyan-200',
+                      )}
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'size-1.5 rounded-full',
+                          isSelected
+                            ? 'bg-cyan-400 dark:bg-cyan-700'
+                            : 'bg-cyan-700 dark:bg-cyan-400',
+                        )}
+                      />
+                      hoje
+                    </span>
+                  )}
+                </span>
+
+                {/* Ponto de "hoje" no celular */}
+                <span
+                  aria-hidden
+                  className={cn(
+                    'size-1.5 rounded-full lg:hidden',
+                    !isToday && 'bg-transparent',
+                    isToday &&
+                      (isSelected
+                        ? 'bg-cyan-400 dark:bg-cyan-700'
+                        : 'bg-cyan-700 dark:bg-cyan-400'),
+                  )}
+                />
+
+                {/* Prato principal do dia no desktop */}
                 <span
                   className={cn(
-                    'text-xs font-medium lg:text-[13px]',
+                    'hidden truncate text-[13px] leading-[18px] lg:block',
                     isSelected
                       ? 'text-primary-foreground/80'
                       : 'text-muted-foreground',
                   )}
                 >
-                  {WEEKDAYS_SHORT[d.getDay()]}
+                  {noMenu
+                    ? 'Sem cardápio publicado'
+                    : (info?.preview ?? '\u00a0')}
                 </span>
-                <span className="font-clash text-xl leading-6 font-semibold lg:text-[22px]">
-                  {d.getDate()}
-                </span>
-                {isToday && (
-                  <span
-                    className={cn(
-                      'ml-auto hidden items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold lg:inline-flex',
-                      isSelected
-                        ? 'text-primary-foreground bg-cyan-400/20'
-                        : 'bg-cyan-500/10 text-cyan-800 dark:text-cyan-200',
-                    )}
-                  >
-                    <span
-                      aria-hidden
-                      className={cn(
-                        'size-1.5 rounded-full',
-                        isSelected
-                          ? 'bg-cyan-400 dark:bg-cyan-700'
-                          : 'bg-cyan-700 dark:bg-cyan-400',
-                      )}
-                    />
-                    hoje
-                  </span>
-                )}
-              </span>
-
-              {/* Ponto de "hoje" no celular */}
-              <span
-                aria-hidden
-                className={cn(
-                  'size-1.5 rounded-full lg:hidden',
-                  !isToday && 'bg-transparent',
-                  isToday &&
-                    (isSelected
-                      ? 'bg-cyan-400 dark:bg-cyan-700'
-                      : 'bg-cyan-700 dark:bg-cyan-400'),
-                )}
-              />
-
-              {/* Prato principal do dia no desktop */}
-              <span
-                className={cn(
-                  'hidden truncate text-[13px] leading-[18px] lg:block',
-                  isSelected
-                    ? 'text-primary-foreground/80'
-                    : 'text-muted-foreground',
-                )}
-              >
-                {noMenu
-                  ? 'Sem cardápio publicado'
-                  : (info?.preview ?? '\u00a0')}
-              </span>
-            </button>
-          )
-        })}
-      </div>
+              </button>
+            )
+          })}
+        </div>
+      </fieldset>
     </div>
   )
 }
