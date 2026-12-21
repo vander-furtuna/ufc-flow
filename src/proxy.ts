@@ -1,22 +1,34 @@
 // middleware.ts
 import { NextRequest, NextResponse } from 'next/server'
 
-// 1️⃣ Redirecionamento para um caminho específico
-function redirectToEng(request: NextRequest): NextResponse | undefined {
-  const slugCookie = request.cookies.get('meu_cookie_slug')
-  const slug = slugCookie?.value
+// Caminho do curso salvo no cookie quando o estudante escolhe um curso em /cursos
+// (ex.: "/engenharia-de-computacao/2020-1"). Só aceita o formato
+// /curso/estrutura, para o redirecionamento nunca sair do site.
+const SAVED_COURSE_PATH = /^\/[\w-]+\/[\w-]+$/
 
+function getSavedCoursePath(request: NextRequest): string | undefined {
+  const slug = request.cookies.get('meu_cookie_slug')?.value
+  return slug && SAVED_COURSE_PATH.test(slug) ? slug : undefined
+}
+
+// 1️⃣ Redirecionamentos que dependem do curso salvo
+// "/"        -> grade do curso salvo, ou seleção de cursos se não houver
+// "/agenda"  -> simulação do curso salvo, ou seleção de cursos se não houver
+function redirectToSavedCourse(request: NextRequest): NextResponse | undefined {
   const { pathname } = request.nextUrl
 
-  if (pathname === '/') {
-    const urlDestino = slug
-      ? new URL(`${slug}`, request.url)
-      : new URL(`/cursos`, request.url)
+  if (pathname !== '/' && pathname !== '/agenda') return undefined
 
-    return NextResponse.redirect(urlDestino)
+  const savedCoursePath = getSavedCoursePath(request)
+
+  if (!savedCoursePath) {
+    return NextResponse.redirect(new URL('/cursos', request.url))
   }
 
-  return NextResponse.next()
+  const destination =
+    pathname === '/agenda' ? `${savedCoursePath}/agenda` : savedCoursePath
+
+  return NextResponse.redirect(new URL(destination, request.url))
 }
 
 // 2️⃣ Injeção de headers com caminho e URL completos
@@ -29,7 +41,7 @@ function injectCurrentUrlHeaders(request: NextRequest): NextResponse {
 
 export function proxy(request: NextRequest) {
   // 1. Tenta aplicar redirecionamento
-  const redirectResponse = redirectToEng(request)
+  const redirectResponse = redirectToSavedCourse(request)
   if (redirectResponse) return redirectResponse
 
   // 2. Se não houve redirecionamento, aplica headers
