@@ -11360,7 +11360,7 @@ export const COURSES_DATA = [
   },
   {
     id: '657483',
-    name: 'Ciências Económicas',
+    name: 'Ciências Econômicas',
     slug: 'ciencias-economicas',
     icon: 'coins',
     isActive: true,
