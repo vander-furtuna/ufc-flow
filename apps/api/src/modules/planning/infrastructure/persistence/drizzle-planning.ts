@@ -8,9 +8,13 @@ import type { Executor } from '../../../../shared/infrastructure/persistence/dri
 import {
   courses,
   curricula,
+  curriculumSubjects,
+  subjectEquivalences,
+  subjects,
 } from '../../../catalog/infrastructure/persistence/catalog.schema'
 import {
   academicTerms,
+  classSectionOffers,
   classSections,
   classSectionSlots,
 } from '../../../classes/infrastructure/persistence/classes.schema'
@@ -24,7 +28,11 @@ import type {
   SectionLookup,
 } from '../../domain/ports'
 import type { SectionSnapshot } from '../../domain/schedule'
-import { scheduleItems, schedules } from './planning.schema'
+import {
+  scheduleExtraCourses,
+  scheduleItems,
+  schedules,
+} from './planning.schema'
 
 function scheduleRepository(db: Executor): ScheduleRepository {
   return {
@@ -39,8 +47,14 @@ function scheduleRepository(db: Executor): ScheduleRepository {
         .from(scheduleItems)
         .where(eq(scheduleItems.scheduleId, id))
         .orderBy(asc(scheduleItems.addedAt))
+      const extras = await db
+        .select({ courseId: scheduleExtraCourses.courseId })
+        .from(scheduleExtraCourses)
+        .where(eq(scheduleExtraCourses.scheduleId, id))
+        .orderBy(asc(scheduleExtraCourses.position))
       return {
         ...row,
+        extraCourseIds: extras.map((extra) => extra.courseId),
         items: items.map((item) => ({
           sectionId: item.classSectionId,
           subjectCode: item.subjectCode,
@@ -50,7 +64,7 @@ function scheduleRepository(db: Executor): ScheduleRepository {
         })),
       }
     },
-    async save({ items, ...schedule }) {
+    async save({ items, extraCourseIds, ...schedule }) {
       await db
         .insert(schedules)
         .values(schedule)
@@ -65,7 +79,19 @@ function scheduleRepository(db: Executor): ScheduleRepository {
             updatedAt: schedule.updatedAt,
           },
         })
-      // O agregado é pequeno: os itens são regravados inteiros
+      // O agregado é pequeno: cursos extras e itens são regravados inteiros
+      await db
+        .delete(scheduleExtraCourses)
+        .where(eq(scheduleExtraCourses.scheduleId, schedule.id))
+      if (extraCourseIds.length > 0) {
+        await db.insert(scheduleExtraCourses).values(
+          extraCourseIds.map((courseId, position) => ({
+            scheduleId: schedule.id,
+            courseId,
+            position,
+          })),
+        )
+      }
       await db
         .delete(scheduleItems)
         .where(eq(scheduleItems.scheduleId, schedule.id))
@@ -125,6 +151,38 @@ function scheduleReader(db: Executor): ScheduleReader {
         )
       ).map((section) => [section.id, section]),
     )
+    const extras = await db
+      .select({
+        scheduleId: scheduleExtraCourses.scheduleId,
+        slug: courses.slug,
+      })
+      .from(scheduleExtraCourses)
+      .innerJoin(courses, eq(courses.id, scheduleExtraCourses.courseId))
+      .where(
+        inArray(
+          scheduleExtraCourses.scheduleId,
+          rows.map((row) => row.schedule.id),
+        ),
+      )
+      .orderBy(asc(scheduleExtraCourses.position))
+    const offers =
+      items.length === 0
+        ? []
+        : await db
+            .select({
+              sectionId: classSectionOffers.classSectionId,
+              courseSlug: courses.slug,
+              reservedSeats: classSectionOffers.reservedSeats,
+            })
+            .from(classSectionOffers)
+            .innerJoin(courses, eq(courses.id, classSectionOffers.courseId))
+            .where(
+              inArray(
+                classSectionOffers.classSectionId,
+                items.map((row) => row.section.id),
+              ),
+            )
+            .orderBy(asc(courses.slug))
     return rows.map(({ schedule, courseSlug, curriculumSlug, term }) => ({
       id: schedule.id,
       courseSlug,
@@ -134,6 +192,9 @@ function scheduleReader(db: Executor): ScheduleReader {
       position: schedule.position,
       createdAt: schedule.createdAt.toISOString(),
       updatedAt: schedule.updatedAt.toISOString(),
+      extraCourses: extras
+        .filter((extra) => extra.scheduleId === schedule.id)
+        .map((extra) => extra.slug),
       items: items
         .filter((row) => row.item.scheduleId === schedule.id)
         .map(({ item, section }) => {
@@ -151,6 +212,12 @@ function scheduleReader(db: Executor): ScheduleReader {
             addedAt: item.addedAt.toISOString(),
             changed: item.slotsFingerprint !== section.fingerprint,
             removed: section.removedAt !== null,
+            offers: offers
+              .filter((offer) => offer.sectionId === section.id)
+              .map(({ courseSlug, reservedSeats }) => ({
+                courseSlug,
+                reservedSeats,
+              })),
           }
         }),
     }))
@@ -204,6 +271,25 @@ function planningContext(db: Executor): PlanningContext {
         .from(academicTerms)
         .where(eq(academicTerms.code, code))
       return row ?? null
+    },
+    async findGradeRules(curriculumId) {
+      const rows = await db
+        .select({ code: subjects.code, expr: subjectEquivalences.expr })
+        .from(curriculumSubjects)
+        .innerJoin(subjects, eq(subjects.id, curriculumSubjects.subjectId))
+        .leftJoin(
+          subjectEquivalences,
+          eq(subjectEquivalences.subjectId, subjects.id),
+        )
+        .where(eq(curriculumSubjects.curriculumId, curriculumId))
+      return {
+        subjectCodes: new Set(rows.map((row) => row.code)),
+        equivalences: new Map(
+          rows.flatMap((row) =>
+            row.expr ? [[row.code, row.expr] as const] : [],
+          ),
+        ),
+      }
     },
   }
 }

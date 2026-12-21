@@ -37,6 +37,28 @@ async function resolveContext(
   return { courseId: course.id, curriculumId: curriculum.id, termId: term.id }
 }
 
+// Cursos extras pelos slugs, sem repetir nem incluir o da própria agenda.
+// Curso que já estava na agenda continua mesmo se foi desativado depois.
+// Desconhecidos voltam à parte: quem chama recusa ou ignora.
+async function resolveExtraCourses(
+  repos: PlanningRepositories,
+  slugs: readonly string[],
+  ownCourseId: string,
+  current: readonly string[] = [],
+) {
+  const ids: string[] = []
+  const unknown: string[] = []
+  for (const slug of new Set(slugs)) {
+    const course = await repos.context.findCourse(slug)
+    if (!course || (!course.isActive && !current.includes(course.id))) {
+      unknown.push(slug)
+    } else if (course.id !== ownCourseId) {
+      ids.push(course.id)
+    }
+  }
+  return { ids, unknown }
+}
+
 // Agenda de outra pessoa é tratada como inexistente
 async function findOwn(
   repos: PlanningRepositories,
@@ -104,6 +126,15 @@ export class SaveScheduleUseCase {
       }
       const context = await resolveContext(repos, input)
       const now = this.clock.now()
+      const extras = input.extraCourses
+        ? await resolveExtraCourses(
+            repos,
+            input.extraCourses,
+            context.courseId,
+            existing?.extraCourseIds,
+          )
+        : { ids: existing?.extraCourseIds ?? [], unknown: [] }
+      if (extras.unknown.length > 0) throw PlanningErrors.courseNotFound()
       const sections = await repos.sections.byIds(
         input.items.map((item) => item.sectionId),
       )
@@ -111,6 +142,7 @@ export class SaveScheduleUseCase {
         current: existing?.items ?? [],
         input: input.items,
         sections: new Map(sections.map((section) => [section.id, section])),
+        rules: await repos.context.findGradeRules(context.curriculumId),
         termId: context.termId,
         now,
       })
@@ -122,6 +154,7 @@ export class SaveScheduleUseCase {
         position: input.position,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now,
+        extraCourseIds: extras.ids,
         items,
       }
       await repos.schedules.save(schedule)
@@ -221,7 +254,13 @@ export class ImportSchedulesUseCase {
         const section = found.get(keyOf(item))
         return section ? [{ section, color: item.color }] : []
       }),
+      await repos.context.findGradeRules(context.curriculumId),
       now,
+    )
+    const extras = await resolveExtraCourses(
+      repos,
+      entry.extraCourses ?? [],
+      context.courseId,
     )
     const byId = new Map([...found.values()].map((item) => [item.id, item]))
     await repos.schedules.save({
@@ -232,6 +271,7 @@ export class ImportSchedulesUseCase {
       position,
       createdAt: now,
       updatedAt: now,
+      extraCourseIds: extras.ids,
       items,
     })
     return result('IMPORTED', {

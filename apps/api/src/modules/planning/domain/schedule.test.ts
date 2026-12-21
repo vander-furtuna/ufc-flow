@@ -1,4 +1,4 @@
-import type { TimeSlot } from '@ufc-flow/academic-core'
+import type { GradeRules, TimeSlot } from '@ufc-flow/academic-core'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -42,6 +42,13 @@ const sections = new Map(
   [algebra, calculo, algebra02, grafos].map((item) => [item.id, item]),
 )
 
+// SBL0056 aceita EEL0072 no lugar dela
+const rules: GradeRules = {
+  subjectCodes: new Set(['SBL0056', 'SBL0057', 'ECO0046']),
+  equivalences: new Map([['SBL0056', { kind: 'subject', code: 'EEL0072' }]]),
+}
+const equivalente = section('s5', 'EEL0072', [slot(4, '08:00', '10:00')])
+
 const kept = (overrides: Partial<ScheduleItem> = {}): ScheduleItem => ({
   sectionId: 's1',
   subjectCode: 'SBL0056',
@@ -60,6 +67,7 @@ const replace = (
     current,
     input: input.map((item) => ({ color: 'red' as const, ...item })),
     sections: lookup,
+    rules,
     termId: 't1',
     now: NOW,
   })
@@ -122,6 +130,20 @@ describe('replaceItems', () => {
     ).toHaveLength(2)
   })
 
+  it('recusa a equivalente nova, mas não trava a agenda que já tinha as duas', () => {
+    const lookup = new Map(sections).set('s5', equivalente)
+    const both = [{ sectionId: 's1' }, { sectionId: 's5' }]
+    expect(() => replace([kept()], both, lookup)).toThrow(
+      expect.objectContaining({ code: 'SCHEDULE_EQUIVALENT_SUBJECT' }),
+    )
+    const current = [kept(), kept({ sectionId: 's5', subjectCode: 'EEL0072' })]
+    expect(
+      replace(current, [...both, { sectionId: 's2' }], lookup),
+    ).toHaveLength(3)
+    // Trocar a disciplina pela equivalente é permitido
+    expect(replace([kept()], [{ sectionId: 's5' }], lookup)).toHaveLength(1)
+  })
+
   it('turma removida do SIGAA fica se já estava, mas não entra nova', () => {
     const gone = new Map(sections)
     gone.set('s1', { ...algebra, removed: true })
@@ -141,7 +163,9 @@ describe('importItems', () => {
         { section: grafos, color: 'teal' },
         { section: calculo, color: 'lime' },
         { section: calculo, color: 'lime' },
+        { section: equivalente, color: 'rose' },
       ],
+      rules,
       NOW,
     )
     expect(result.items.map((item) => item.sectionId)).toEqual(['s1', 's2'])
@@ -154,6 +178,7 @@ describe('importItems', () => {
       { sectionId: 's3', reason: 'SCHEDULE_DUPLICATE_SUBJECT' },
       { sectionId: 's4', reason: 'SCHEDULE_TIME_CONFLICT' },
       { sectionId: 's2', reason: 'SCHEDULE_DUPLICATE_SUBJECT' },
+      { sectionId: 's5', reason: 'SCHEDULE_EQUIVALENT_SUBJECT' },
     ])
   })
 })

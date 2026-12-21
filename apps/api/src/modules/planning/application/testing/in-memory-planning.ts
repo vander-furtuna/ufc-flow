@@ -1,4 +1,9 @@
-import type { Instructor, ScheduleView } from '@ufc-flow/contracts'
+import type { GradeRules } from '@ufc-flow/academic-core'
+import type {
+  Instructor,
+  ScheduleView,
+  SectionOffer,
+} from '@ufc-flow/contracts'
 
 import type {
   PlanningRepositories,
@@ -11,6 +16,7 @@ export type StoredSection = SectionSnapshot & {
   instructors: Instructor[]
   validFrom: string | null
   validTo: string | null
+  offers?: SectionOffer[]
 }
 
 type Course = { id: string; slug: string; isActive: boolean }
@@ -31,6 +37,8 @@ export class InMemoryPlanning implements PlanningUnitOfWork {
   courses: Course[] = []
   curricula: Curriculum[] = []
   terms: Term[] = []
+  // Por EC; sem regras, nenhuma equivalência
+  gradeRules = new Map<string, GradeRules>()
 
   private toView(schedule: Schedule): ScheduleView {
     const course = this.courses.find((item) => item.id === schedule.courseId)!
@@ -47,6 +55,9 @@ export class InMemoryPlanning implements PlanningUnitOfWork {
       position: schedule.position,
       createdAt: schedule.createdAt.toISOString(),
       updatedAt: schedule.updatedAt.toISOString(),
+      extraCourses: schedule.extraCourseIds.map(
+        (id) => this.courses.find((item) => item.id === id)!.slug,
+      ),
       items: schedule.items.map((item) => {
         const section = this.sections.get(item.sectionId)!
         return {
@@ -62,6 +73,7 @@ export class InMemoryPlanning implements PlanningUnitOfWork {
           addedAt: item.addedAt.toISOString(),
           changed: item.slotsFingerprint !== section.fingerprint,
           removed: section.removed,
+          offers: section.offers ?? [],
         }
       }),
     }
@@ -109,6 +121,11 @@ export class InMemoryPlanning implements PlanningUnitOfWork {
         ) ?? null,
       findTerm: async (code) =>
         this.terms.find((item) => item.code === code) ?? null,
+      findGradeRules: async (curriculumId) =>
+        this.gradeRules.get(curriculumId) ?? {
+          subjectCodes: new Set(),
+          equivalences: new Map(),
+        },
     },
     sections: {
       byIds: async (ids) =>

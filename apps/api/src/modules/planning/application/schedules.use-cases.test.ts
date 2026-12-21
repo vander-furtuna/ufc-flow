@@ -40,6 +40,7 @@ function harness() {
   const clock = new SteppingClock('2026-11-02T12:00:00.000Z')
   store.courses = [
     { id: 'c-eng', slug: 'engenharia-de-computacao', isActive: true },
+    { id: 'c-ele', slug: 'engenharia-eletrica', isActive: true },
     { id: 'c-old', slug: 'antigo', isActive: false },
   ]
   store.curricula = [
@@ -48,10 +49,18 @@ function harness() {
     { id: 'ec-rasc', courseId: 'c-eng', slug: '2027-1', published: false },
   ]
   store.terms = [{ id: 't-26-2', code: '2026.2' }]
+  store.gradeRules.set('ec-2006', {
+    subjectCodes: new Set(['SBL0056', 'SBL0057', 'ECO0046']),
+    equivalences: new Map([['SBL0057', { kind: 'subject', code: 'EEL0072' }]]),
+  })
   for (const item of [
     section('s1', 'SBL0056', 1),
     section('s2', 'SBL0057', 2),
     section('s3', 'ECO0046', 1, { sectionCode: '02' }),
+    // Só a Elétrica oferta
+    section('s4', 'EEL0072', 4, {
+      offers: [{ courseSlug: 'engenharia-eletrica', reservedSeats: 40 }],
+    }),
   ]) {
     store.sections.set(item.id, item)
   }
@@ -177,6 +186,70 @@ describe('agendas', () => {
     ).rejects.toMatchObject({ code: 'SCHEDULE_TIME_CONFLICT' })
   })
 
+  it('guarda turma e cursos extras, e mantém os cursos se não vierem', async () => {
+    const h = harness()
+    const created = await h.save.execute(
+      'u1',
+      ID,
+      input({
+        items: [{ sectionId: 's4', color: 'blue' }],
+        // Repetido e o próprio curso não contam
+        extraCourses: [
+          'engenharia-eletrica',
+          'engenharia-de-computacao',
+          'engenharia-eletrica',
+        ],
+      }),
+    )
+    expect(created).toMatchObject({
+      extraCourses: ['engenharia-eletrica'],
+      items: [
+        {
+          subjectCode: 'EEL0072',
+          offers: [{ courseSlug: 'engenharia-eletrica', reservedSeats: 40 }],
+        },
+      ],
+    })
+    // Curso desativado depois não trava a agenda
+    h.store.courses.find((item) => item.id === 'c-ele')!.isActive = false
+    const kept = await h.save.execute('u1', ID, input({ name: 'Outro nome' }))
+    expect(kept.extraCourses).toEqual(['engenharia-eletrica'])
+    const resent = await h.save.execute(
+      'u1',
+      ID,
+      input({ extraCourses: ['engenharia-eletrica'] }),
+    )
+    expect(resent.extraCourses).toEqual(['engenharia-eletrica'])
+    const cleared = await h.save.execute('u1', ID, input({ extraCourses: [] }))
+    expect(cleared.extraCourses).toEqual([])
+    for (const slug of ['antigo', 'nao-existe']) {
+      await expect(
+        h.save.execute('u1', ID, input({ extraCourses: [slug] })),
+      ).rejects.toMatchObject({ code: 'COURSE_NOT_FOUND' })
+    }
+  })
+
+  it('recusa a equivalente de uma disciplina que já está na agenda', async () => {
+    const h = harness()
+    const items = [
+      { sectionId: 's2', color: 'blue' as const },
+      { sectionId: 's4', color: 'red' as const },
+    ]
+    await expect(
+      h.save.execute('u1', ID, input({ items })),
+    ).rejects.toMatchObject({ code: 'SCHEDULE_EQUIVALENT_SUBJECT' })
+    // A outra EC não tem essa equivalência
+    expect(
+      (
+        await h.save.execute(
+          'u1',
+          ID,
+          input({ items, curriculumSlug: '2025-1' }),
+        )
+      ).items,
+    ).toHaveLength(2)
+  })
+
   it('exclui só a própria agenda', async () => {
     const h = harness()
     await h.save.execute('u1', ID, input())
@@ -228,6 +301,36 @@ describe('importação das agendas locais', () => {
     expect(again.results[0]).toMatchObject({ status: 'ALREADY_IMPORTED' })
     expect(again.results[0]!.schedule!.id).toBe(ID)
     expect(h.store.schedules.size).toBe(1)
+  })
+
+  it('leva turma e cursos extras, ignora curso desconhecido e pula a equivalente', async () => {
+    const h = harness()
+    const { results } = await h.importer.execute('u1', {
+      schedules: [
+        entry({
+          extraCourses: ['engenharia-eletrica', 'nao-existe'],
+          items: [
+            { subjectCode: 'EEL0072', sectionCode: '01', color: 'blue' },
+            { subjectCode: 'SBL0057', sectionCode: '01', color: 'lime' },
+          ],
+        }),
+      ],
+    })
+    expect(results[0]).toMatchObject({
+      status: 'IMPORTED',
+      notFound: [],
+      skipped: [
+        {
+          subjectCode: 'SBL0057',
+          sectionCode: '01',
+          reason: 'SCHEDULE_EQUIVALENT_SUBJECT',
+        },
+      ],
+      schedule: {
+        extraCourses: ['engenharia-eletrica'],
+        items: [{ subjectCode: 'EEL0072' }],
+      },
+    })
   })
 
   it('falha só a agenda com curso, EC ou semestre desconhecido', async () => {

@@ -4702,7 +4702,7 @@
     },
     "/v1/me/schedules/import": {
       "post": {
-        "description": "Cada agenda vai com o UUID local, que vira o id no servidor: reenviar não duplica (ALREADY_IMPORTED). As turmas são achadas pela chave natural; as que não existem voltam em notFound e as que repetem disciplina ou conflitam, em skipped.",
+        "description": "Cada agenda vai com o UUID local, que vira o id no servidor: reenviar não duplica (ALREADY_IMPORTED). As turmas são achadas pela chave natural; as que não existem voltam em notFound e as que repetem disciplina, trazem uma equivalente ou conflitam, em skipped. Curso extra desconhecido é ignorado.",
         "operationId": "SchedulesController_importSchedules",
         "parameters": [],
         "requestBody": {
@@ -4760,7 +4760,7 @@
     },
     "/v1/me/schedules/{id}": {
       "put": {
-        "description": "O id é gerado no cliente. A agenda é gravada inteira e vale a última escrita. Turma nova não pode repetir disciplina, conflitar no horário nem estar removida; as que já estavam ficam mesmo se o horário mudou no SIGAA.",
+        "description": "O id é gerado no cliente. A agenda é gravada inteira e vale a última escrita. As turmas podem ser de qualquer curso do semestre. Turma nova não pode repetir disciplina, trazer uma equivalente de outra que já está na agenda (SCHEDULE_EQUIVALENT_SUBJECT), conflitar no horário nem estar removida; as que já estavam ficam. Sem extraCourses, os cursos extras gravados continuam.",
         "operationId": "SchedulesController_put",
         "parameters": [
           {
@@ -14907,6 +14907,24 @@
           "rose"
         ]
       },
+      "SectionOffer": {
+        "type": "object",
+        "properties": {
+          "courseSlug": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "reservedSeats": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "courseSlug",
+          "reservedSeats"
+        ]
+      },
       "ScheduleItem": {
         "type": "object",
         "properties": {
@@ -14962,6 +14980,12 @@
           },
           "removed": {
             "type": "boolean"
+          },
+          "offers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionOffer"
+            }
           }
         },
         "required": [
@@ -14976,7 +15000,8 @@
           "validTo",
           "addedAt",
           "changed",
-          "removed"
+          "removed",
+          "offers"
         ]
       },
       "Schedule": {
@@ -15017,6 +15042,13 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
           },
+          "extraCourses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
           "items": {
             "type": "array",
             "items": {
@@ -15033,6 +15065,7 @@
           "position",
           "createdAt",
           "updatedAt",
+          "extraCourses",
           "items"
         ]
       },
@@ -15099,6 +15132,14 @@
             "minimum": 0,
             "maximum": 9007199254740991
           },
+          "extraCourses": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          },
           "items": {
             "maxItems": 40,
             "type": "array",
@@ -15161,6 +15202,14 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 60
+          },
+          "extraCourses": {
+            "maxItems": 3,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
           },
           "items": {
             "maxItems": 40,
@@ -15260,6 +15309,7 @@
                   "type": "string",
                   "enum": [
                     "SCHEDULE_DUPLICATE_SUBJECT",
+                    "SCHEDULE_EQUIVALENT_SUBJECT",
                     "SCHEDULE_TIME_CONFLICT"
                   ]
                 }

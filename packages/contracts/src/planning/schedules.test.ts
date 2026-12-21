@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  SCHEDULE_MAX_EXTRA_COURSES,
   SCHEDULE_MAX_ITEMS,
   scheduleImportInputSchema,
   scheduleInputSchema,
@@ -47,6 +48,21 @@ describe('agenda', () => {
           color: 'red',
         })),
       }).success,
+    ).toBe(false)
+  })
+
+  it('cursos extras são opcionais, até o limite', () => {
+    const withExtras = (extraCourses: string[]) =>
+      scheduleInputSchema.safeParse({ ...input, extraCourses })
+    expect(scheduleInputSchema.parse(input).extraCourses).toBeUndefined()
+    expect(withExtras(['engenharia-eletrica']).success).toBe(true)
+    expect(
+      withExtras(
+        Array.from(
+          { length: SCHEDULE_MAX_EXTRA_COURSES + 1 },
+          (_, index) => `curso-${index}`,
+        ),
+      ).success,
     ).toBe(false)
   })
 

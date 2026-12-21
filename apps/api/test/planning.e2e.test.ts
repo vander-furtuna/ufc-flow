@@ -12,7 +12,11 @@ import { createApp } from '../src/create-app'
 import {
   classSections,
   curricula,
+  curriculumSubjects,
+  scheduleExtraCourses,
   schedules,
+  subjectEquivalences,
+  subjects,
   users,
 } from '../src/database/schema'
 import {
@@ -36,6 +40,7 @@ let biaToken: string
 
 const ADMIN = { email: 'admin@ufc.br', password: 'senha do admin longa' }
 const COURSE = 'engenharia-de-computacao'
+const OTHER_COURSE = 'engenharia-eletrica'
 const bearer = (token: string) => ({ Authorization: `Bearer ${token}` })
 
 const fixture = parseSigaaSections(
@@ -63,8 +68,9 @@ async function signUp(email: string) {
 }
 
 async function publishedCurriculum(courseId: string, slug: string) {
+  const id = randomUUID()
   await database.db.insert(curricula).values({
-    id: randomUUID(),
+    id,
     courseId,
     code: slug.replace('-', '.'),
     effectiveTerm: slug.replace('-', '.'),
@@ -83,6 +89,37 @@ async function publishedCurriculum(courseId: string, slug: string) {
     periodMinHours: 0,
     periodAvgHours: 0,
     periodMaxHours: 0,
+  })
+  return id
+}
+
+// SBL0057 na EC, aceitando ECO0046 no lugar dela
+async function insertEquivalence(curriculumId: string) {
+  const subjectId = randomUUID()
+  await database.db.insert(subjects).values({
+    id: subjectId,
+    code: 'SBL0057',
+    name: 'CÁLCULO I',
+    slug: 'calculo-i',
+    searchName: 'calculo i',
+    type: 'DISCIPLINE',
+    workloadHours: 64,
+    theoryHours: 64,
+    labHours: 0,
+    eadHours: 0,
+    extensionHours: 0,
+    credits: 4,
+  })
+  await database.db.insert(curriculumSubjects).values({
+    id: randomUUID(),
+    curriculumId,
+    subjectId,
+    semester: 1,
+    nature: 'MANDATORY',
+  })
+  await database.db.insert(subjectEquivalences).values({
+    subjectId,
+    expr: { kind: 'subject', code: 'ECO0046' },
   })
 }
 
@@ -121,8 +158,9 @@ beforeAll(async () => {
     sigaaId: '657484',
     slug: COURSE,
   })
-  await publishedCurriculum(course.id, '2006-2')
+  await insertEquivalence(await publishedCurriculum(course.id, '2006-2'))
   await publishedCurriculum(course.id, '2025-1')
+  await insertCourse(database.db, { sigaaId: '657475', slug: OTHER_COURSE })
 
   const { users: userRepo } = identityRepositories(database.db)
   const now = new Date()
@@ -146,10 +184,13 @@ beforeAll(async () => {
     .set(admin)
     .send({ code: '2026.2', startsAt: '2026-08-10', endsAt: '2026-12-11' })
     .expect(201)
-  await http
-    .post(`/v1/terms/2026.2/courses/${COURSE}/collect`)
-    .set(admin)
-    .expect(200)
+  // As mesmas turmas nos dois cursos: uma turma, duas ofertas
+  for (const slug of [COURSE, OTHER_COURSE]) {
+    await http
+      .post(`/v1/terms/2026.2/courses/${slug}/collect`)
+      .set(admin)
+      .expect(200)
+  }
 
   anaToken = await signUp('ana@ufc.br')
   biaToken = await signUp('bia@ufc.br')
@@ -245,6 +286,53 @@ describe('agendas de ponta a ponta', () => {
     ).toEqual([])
   })
 
+  it('guarda os cursos extras e devolve as ofertas de cada turma', async () => {
+    const id = randomUUID()
+    const put = (extra: object) =>
+      http
+        .put(`/v1/me/schedules/${id}`)
+        .set(bearer(biaToken))
+        .send(body([{ sectionId: calculo, color: 'lime' }], extra))
+    const calculo = await sectionId('SBL0057', '01')
+    const created = await put({ extraCourses: [OTHER_COURSE] }).expect(200)
+    expect(created.body.extraCourses).toEqual([OTHER_COURSE])
+    expect(
+      created.body.items[0].offers.map(
+        (offer: { courseSlug: string }) => offer.courseSlug,
+      ),
+    ).toEqual([COURSE, OTHER_COURSE])
+    // Um cliente que não conhece o campo não apaga a lista
+    expect((await put({}).expect(200)).body.extraCourses).toEqual([
+      OTHER_COURSE,
+    ])
+    await put({ extraCourses: ['nao-existe'] }).expect(404)
+    const exported = await http
+      .get('/v1/me/export')
+      .set(bearer(biaToken))
+      .expect(200)
+    expect(exported.body.schedules).toEqual([
+      expect.objectContaining({ extraCourses: [OTHER_COURSE] }),
+    ])
+    await http
+      .delete(`/v1/me/schedules/${id}`)
+      .set(bearer(biaToken))
+      .expect(204)
+    expect(await database.db.select().from(scheduleExtraCourses)).toEqual([])
+  })
+
+  it('recusa a equivalente de uma disciplina que já está na agenda', async () => {
+    const items = [
+      { sectionId: await sectionId('SBL0057', '01'), color: 'lime' },
+      { sectionId: await sectionId('ECO0046', '01'), color: 'teal' },
+    ]
+    const refused = await http
+      .put(`/v1/me/schedules/${randomUUID()}`)
+      .set(bearer(biaToken))
+      .send(body(items))
+      .expect(409)
+    expect(refused.body.code).toBe('SCHEDULE_EQUIVALENT_SUBJECT')
+  })
+
   it('avisa quando o SIGAA muda o horário ou tira a turma', async () => {
     const algebra = await sectionId('SBL0056', '01')
     await database.db
@@ -270,6 +358,7 @@ describe('agendas de ponta a ponta', () => {
           curriculumSlug: '2025-1',
           term: '2026.2',
           name: 'Agenda local',
+          extraCourses: [OTHER_COURSE, 'nao-existe'],
           items: [
             { subjectCode: 'ECO0046', sectionCode: '01', color: 'teal' },
             { subjectCode: 'SBL0082', sectionCode: '99', color: 'rose' },
@@ -287,6 +376,7 @@ describe('agendas de ponta a ponta', () => {
       notFound: [{ subjectCode: 'SBL0082', sectionCode: '99' }],
       schedule: {
         curriculumSlug: '2025-1',
+        extraCourses: [OTHER_COURSE],
         items: [{ subjectCode: 'ECO0046' }],
       },
     })

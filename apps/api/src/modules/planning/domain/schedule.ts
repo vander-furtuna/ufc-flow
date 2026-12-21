@@ -1,6 +1,8 @@
 import {
   checkScheduleAddition,
+  type GradeRules,
   type ScheduleSection,
+  type ScheduleViolation,
   type TimeSlot,
 } from '@ufc-flow/academic-core'
 import type { ScheduleColor } from '@ufc-flow/contracts'
@@ -38,6 +40,8 @@ export type Schedule = {
   position: number
   createdAt: Date
   updatedAt: Date
+  // Outros cursos de onde a agenda puxa turmas, na ordem escolhida (D107)
+  extraCourseIds: string[]
   items: ScheduleItem[]
 }
 
@@ -53,22 +57,25 @@ const asScheduleSection = (section: SectionSnapshot): ScheduleSection => ({
   slots: section.slots,
 })
 
-const violationError = (code: string) =>
-  code === 'SCHEDULE_DUPLICATE_SUBJECT'
-    ? PlanningErrors.duplicateSubject()
-    : PlanningErrors.timeConflict()
+const VIOLATION_ERRORS = {
+  SCHEDULE_DUPLICATE_SUBJECT: PlanningErrors.duplicateSubject,
+  SCHEDULE_EQUIVALENT_SUBJECT: PlanningErrors.equivalentSubject,
+  SCHEDULE_TIME_CONFLICT: PlanningErrors.timeConflict,
+} satisfies Record<ScheduleViolation['code'], () => Error>
 
-// Troca os itens da agenda. Turma nova não pode repetir disciplina, conflitar
-// no horário nem estar removida. As que já estavam ficam mesmo se o SIGAA
-// mudou o horário depois: o aviso de horário alterado cuida disso.
+// Troca os itens da agenda. Turma nova não pode repetir disciplina (nem trazer
+// uma equivalente dela), conflitar no horário nem estar removida. As que já
+// estavam ficam mesmo se o SIGAA mudou o horário ou o admin mudou uma
+// equivalência depois, para a agenda continuar editável (D72, D107).
 export function replaceItems(params: {
   current: readonly ScheduleItem[]
   input: readonly ItemInput[]
   sections: ReadonlyMap<string, SectionSnapshot>
+  rules: GradeRules
   termId: string
   now: Date
 }): ScheduleItem[] {
-  const { current, input, sections, termId, now } = params
+  const { current, input, sections, rules, termId, now } = params
   const previous = new Map(current.map((item) => [item.sectionId, item]))
   const resolved = input.map((item) => {
     const section = sections.get(item.sectionId)
@@ -95,8 +102,9 @@ export function replaceItems(params: {
     const [violation] = checkScheduleAddition(
       others,
       asScheduleSection(section),
+      rules,
     )
-    if (violation) throw violationError(violation.code)
+    if (violation) throw VIOLATION_ERRORS[violation.code]()
   })
 
   return resolved.map(({ item, section }) => {
@@ -116,13 +124,15 @@ export function replaceItems(params: {
 
 export type SkippedItem = {
   sectionId: string
-  reason: 'SCHEDULE_DUPLICATE_SUBJECT' | 'SCHEDULE_TIME_CONFLICT'
+  reason: ScheduleViolation['code']
 }
 
 // Importação de agenda local: as turmas entram na ordem, e a que repete a
-// disciplina ou conflita com as anteriores fica de fora, com o motivo
+// disciplina, traz uma equivalente ou conflita com as anteriores fica de fora,
+// com o motivo
 export function importItems(
   entries: readonly { section: SectionSnapshot; color: ScheduleColor }[],
+  rules: GradeRules,
   now: Date,
 ): { items: ScheduleItem[]; skipped: SkippedItem[] } {
   const accepted: SectionSnapshot[] = []
@@ -140,6 +150,7 @@ export function importItems(
     const [violation] = checkScheduleAddition(
       accepted.map(asScheduleSection),
       asScheduleSection(section),
+      rules,
     )
     if (violation) {
       skipped.push({ sectionId: section.id, reason: violation.code })

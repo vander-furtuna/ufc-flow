@@ -1,3 +1,4 @@
+import type { GradeRules } from '@ufc-flow/academic-core'
 import type { ScheduleView } from '@ufc-flow/contracts'
 
 import type { Schedule, SectionSnapshot } from './schedule'
@@ -30,6 +31,8 @@ export interface PlanningContext {
     slug: string,
   ): Promise<{ id: string } | null>
   findTerm(code: string): Promise<{ id: string } | null>
+  // Códigos da EC e as equivalências dessas disciplinas
+  findGradeRules(curriculumId: string): Promise<GradeRules>
 }
 
 export interface SectionLookup {

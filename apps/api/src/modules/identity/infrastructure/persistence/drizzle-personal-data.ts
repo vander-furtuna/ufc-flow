@@ -26,6 +26,7 @@ import {
 import { posts } from '../../../hub/infrastructure/persistence/hub.schema'
 import { notifications } from '../../../notifications/infrastructure/persistence/notifications.schema'
 import {
+  scheduleExtraCourses,
   scheduleItems,
   schedules,
 } from '../../../planning/infrastructure/persistence/planning.schema'
@@ -73,6 +74,23 @@ export function personalDataStore(db: Executor): PersonalDataStore {
                   userSchedules.map((schedule) => schedule.id),
                 ),
               )
+      const extraCourses =
+        userSchedules.length === 0
+          ? []
+          : await db
+              .select({
+                scheduleId: scheduleExtraCourses.scheduleId,
+                slug: courses.slug,
+              })
+              .from(scheduleExtraCourses)
+              .innerJoin(courses, eq(courses.id, scheduleExtraCourses.courseId))
+              .where(
+                inArray(
+                  scheduleExtraCourses.scheduleId,
+                  userSchedules.map((schedule) => schedule.id),
+                ),
+              )
+              .orderBy(asc(scheduleExtraCourses.position))
       const evaluations = await db
         .select({
           id: subjectEvaluations.id,
@@ -208,6 +226,9 @@ export function personalDataStore(db: Executor): PersonalDataStore {
           position: schedule.position,
           createdAt: schedule.createdAt,
           updatedAt: schedule.updatedAt,
+          extraCourses: extraCourses
+            .filter((extra) => extra.scheduleId === schedule.id)
+            .map((extra) => extra.slug),
           items: items
             .filter((item) => item.scheduleId === schedule.id)
             .map(({ subjectCode, color, addedAt }) => ({
