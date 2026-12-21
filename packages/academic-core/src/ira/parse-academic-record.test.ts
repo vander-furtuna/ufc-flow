@@ -84,6 +84,32 @@ describe('parseAcademicRecord', () => {
     })
   })
 
+  it('lê a linha quando parte do nome cai entre o código e a carga horária', () => {
+    // Nome em duas linhas: a segunda fica na altura da linha da disciplina.
+    const lines: PdfLine[] = [
+      { text: 'SIGAA Histórico Escolar', x: 30 },
+      { text: 'FONTES DE ENERGIAS RENOVÁVEIS PARA ENGENHARIA E', x: 122 },
+      {
+        text: '2025.1 TST0038 SANITÁRIA 64.00 01A 100.00 8.8 APROVADO MÉDIA',
+        x: 39,
+      },
+      { text: 'Docente(s): ALGUÉM (Doutorado)', x: 122 },
+      { text: 'OUTRA DISCIPLINA', x: 122 },
+      { text: '2025.1 TST0039 32.00 01A 100.00 9.2 APROVADO MÉDIA', x: 39 },
+    ]
+    expect(parseAcademicRecord(lines).components).toMatchObject([
+      {
+        code: 'TST0038',
+        name: 'FONTES DE ENERGIAS RENOVÁVEIS PARA ENGENHARIA E SANITÁRIA',
+        workload: 64,
+        classGroup: '01A',
+        grade: 8.8,
+        status: 'APROVADO MÉDIA',
+      },
+      { code: 'TST0039', name: 'OUTRA DISCIPLINA', workload: 32, grade: 9.2 },
+    ])
+  })
+
   it('usa a data atual quando o PDF não traz a data de emissão', () => {
     const lines = TRANSCRIPT_LINES.filter((l) => !l.text.startsWith('Emitido'))
     const before = Date.now()
