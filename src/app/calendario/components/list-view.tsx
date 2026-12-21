@@ -1,254 +1,327 @@
 'use client'
 
-import { Floy } from '@/components/floy'
-import { Glow } from '@/components/glow'
-import { useCalendar } from '@/contexts/calendar'
-import { COLORS } from '@/data/colors'
-import { useDebounce } from '@/hooks/use-debounce'
+import { FloyCardAction, FloyMini } from '@/components/floy'
+import { NoResultCard } from '@/components/no-result-card'
 import { cn } from '@/lib/utils'
-import { normalizeWords } from '@/utils/normalize-words'
-import { CalendarBlankIcon, CalendarDotsIcon } from '@phosphor-icons/react'
-import { useEffect, useRef } from 'react'
-import type { MonthGroup } from '@/types/calendar'
-import { UpcomingEvents } from './upcoming-events'
+import { useEffect, useRef, type ReactNode } from 'react'
+import {
+  daysUntil,
+  relativeLabel,
+  srDateLabel,
+  todayUtcMs,
+  todayWeekdayLabel,
+  upcomingDays,
+  dayStartMs,
+  dayEndMs,
+  type AgendaDay,
+  type AgendaMonth,
+} from '../lib/agenda'
+import { AgendaDate, AgendaDayRow, AgendaRow } from './agenda-day-row'
 
-type ListViewProps = {
-  search?: string
-  showImportantEvents?: boolean
+/**
+ * Rola só a lista (e não a página inteira, como faria o scrollIntoView) até
+ * o elemento, deixando espaço para o título do mês que fica preso no topo.
+ */
+function scrollListTo(target: Element | null, behavior: ScrollBehavior) {
+  const container = document.querySelector('[data-agenda-scroll]')
+  if (!target || !container) return
+  const offset =
+    target.getBoundingClientRect().top -
+    container.getBoundingClientRect().top +
+    container.scrollTop
+  // A seção do mês começa no título; a linha precisa de espaço para ele
+  const stickyGap = target.tagName === 'SECTION' ? 0 : 64
+  container.scrollTo({ top: Math.max(0, offset - stickyGap), behavior })
 }
 
-function isCurrentMonthGroup(group: MonthGroup): boolean {
-  const now = new Date()
-  if (group.year !== now.getFullYear()) return false
+/**
+ * Rola a lista até hoje. Começa no título do mês atual, para os dias que
+ * acabaram de passar continuarem à vista, mas sem deixar hoje fora da tela.
+ */
+export function scrollToToday(behavior: ScrollBehavior = 'smooth') {
+  const container = document.querySelector('[data-agenda-scroll]')
+  const today =
+    document.querySelector('[data-agenda-today]') ??
+    document.querySelector('[data-agenda-upcoming]')
+  const month = document.querySelector('[data-agenda-current-month]')
+  if (!container || (!today && !month)) return
 
-  const currentMonthName = now
-    .toLocaleString('pt-BR', { month: 'long' })
-    .toLowerCase()
-  if (group.monthName.toLowerCase() === currentMonthName) return true
+  const top = (element: Element) =>
+    element.getBoundingClientRect().top -
+    container.getBoundingClientRect().top +
+    container.scrollTop
 
-  // Fallback: verifica pelo primeiro evento do grupo
-  if (group.events.length > 0) {
-    const firstEventDate = new Date(group.events[0].date)
-    return (
-      firstEventDate.getUTCMonth() === now.getMonth() ||
-      firstEventDate.getMonth() === now.getMonth()
-    )
+  if (!today) return scrollListTo(month, behavior)
+
+  // Se hoje já aparece com o mês desde o título, começa no título
+  if (month && top(today) - top(month) < container.clientHeight * 0.6) {
+    return container.scrollTo({ top: top(month), behavior })
   }
 
-  return false
+  // Senão, deixa hoje a um terço da tela, começando numa linha inteira logo
+  // abaixo do título do mês preso no topo
+  const sticky = month?.querySelector('[data-agenda-month-title]')
+  const stickyHeight = sticky?.getBoundingClientRect().height ?? 0
+  const wanted = top(today) - container.clientHeight * 0.35
+  const rows = [...(month ?? container).querySelectorAll('li')]
+  const row = rows.find((item) => top(item) - stickyHeight >= wanted) ?? today
+  container.scrollTo({ top: Math.max(0, top(row) - stickyHeight), behavior })
 }
 
-export function ListView({ search, showImportantEvents }: ListViewProps) {
-  const { monthGroups, isLoading, isError, calendarYear } = useCalendar()
-  const scrollContainerRef = useRef<HTMLDivElement>(null)
-  const currentMonthRef = useRef<HTMLElement>(null)
-  const hasScrolledRef = useRef(false)
+export function scrollToDay(day: AgendaDay) {
+  scrollListTo(document.getElementById(`agenda-${day.key}`), 'smooth')
+}
 
-  const debouncedSearch = useDebounce(search, 300)
+type TodayMarkerProps = {
+  next: AgendaDay | null
+}
 
-  const filteredMonthGroups = monthGroups
-    ?.map((group) => {
-      let events = debouncedSearch
-        ? group.events.filter((event) => {
-            const normalizedEventDesc = normalizeWords(event.description)
-            const normalizedSearch = normalizeWords(debouncedSearch)
-            return normalizedEventDesc.includes(normalizedSearch)
-          })
-        : group.events
-
-      if (showImportantEvents) {
-        events = events.filter((event) => event.isImportant)
-      }
-
-      if (events.length === 0) {
-        return null
-      }
-
-      return { ...group, events }
-    })
-    .filter((group) => group !== null)
-
-  // Scrola automaticamente para o mês/ano atual ao entrar na página
-  useEffect(() => {
-    if (hasScrolledRef.current || search) return
-    if (!filteredMonthGroups || filteredMonthGroups.length === 0) return
-
-    const timer = setTimeout(() => {
-      if (currentMonthRef.current && scrollContainerRef.current) {
-        const container = scrollContainerRef.current
-        const element = currentMonthRef.current
-
-        const containerRect = container.getBoundingClientRect()
-        const elementRect = element.getBoundingClientRect()
-        const scrollTarget =
-          elementRect.top - containerRect.top + container.scrollTop
-
-        container.scrollTo({
-          top: Math.max(0, scrollTarget - 8),
-          behavior: 'smooth',
-        })
-        hasScrolledRef.current = true
-      } else if (currentMonthRef.current) {
-        currentMonthRef.current.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        })
-        hasScrolledRef.current = true
-      }
-    }, 200)
-
-    return () => clearTimeout(timer)
-  }, [filteredMonthGroups, search])
+/** Linha de hoje quando o dia não tem evento: o Floy diz o que vem depois. */
+function TodayMarker({ next }: TodayMarkerProps) {
+  const now = new Date()
+  let message = 'Nada no calendário hoje.'
+  if (next) {
+    const inDays = daysUntil(next)
+    const title = next.events[0].title
+    message += ` O próximo vem ${relativeLabel(inDays).toLowerCase()}: ${title}.`
+  }
 
   return (
-    <article className="relative flex min-h-0 w-full flex-1 flex-col-reverse gap-4 md:flex-row">
-      <div
-        ref={scrollContainerRef}
-        className="md:calendar-scrollbar h-full w-full max-w-4xl overflow-y-auto pb-16"
-      >
-        {isLoading && (!monthGroups || monthGroups.length === 0) ? (
-          <div className="w-full space-y-6">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="animate-pulse space-y-3">
-                <div className="flex items-center gap-3 py-3">
-                  <div className="bg-muted size-9 rounded-md" />
-                  <div className="bg-muted h-6 w-36 rounded-md" />
-                </div>
-                <div className="space-y-3">
-                  {Array.from({ length: 3 }).map((_, j) => (
-                    <div
-                      key={j}
-                      className="bg-card/40 border-border/40 flex h-20 items-center rounded-lg border p-3"
-                    >
-                      <div className="bg-muted/70 h-8 w-16 rounded-md" />
-                      <div className="ml-4 grow space-y-2">
-                        <div className="bg-muted/70 h-4 w-3/4 rounded-md" />
-                        <div className="bg-muted/50 h-3 w-1/2 rounded-md" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : filteredMonthGroups && filteredMonthGroups.length > 0 ? (
-          filteredMonthGroups.map((group, idx) => {
-            const isCurrentMonth = isCurrentMonthGroup(group)
+    <AgendaRow
+      data-agenda-today
+      className="items-center"
+      date={
+        <AgendaDate
+          dayLabel={String(now.getDate()).padStart(2, '0')}
+          weekdayLabel={todayWeekdayLabel(now)}
+          isToday
+        />
+      }
+    >
+      <div className="flex items-center gap-2.5">
+        <FloyMini state="ocioso" size={32} />
+        <p className="text-sm text-slate-700 dark:text-slate-300">{message}</p>
+      </div>
+    </AgendaRow>
+  )
+}
 
+/** Onde entra a linha de hoje num mês sem evento no dia, ou -1. */
+function todayMarkerIndex(month: AgendaMonth): number {
+  if (!month.isCurrent) return -1
+  const today = todayUtcMs()
+  const covered = month.days.some(
+    (day) => dayStartMs(day) <= today && dayEndMs(day) >= today,
+  )
+  if (covered) return -1
+  const index = month.days.findIndex((day) => dayStartMs(day) > today)
+  return index === -1 ? month.days.length : index
+}
+
+function ListSkeleton() {
+  return (
+    <div className="w-full" aria-hidden>
+      {Array.from({ length: 2 }).map((_, i) => (
+        <div key={i} className="animate-pulse">
+          <div className="bg-muted my-4 h-6 w-40 rounded-md" />
+          {Array.from({ length: 4 }).map((_, j) => (
+            <div key={j} className="border-border flex gap-3 border-t py-3">
+              <div className="flex w-15 flex-col items-center gap-1.5 md:w-18">
+                <div className="bg-muted h-6 w-8 rounded" />
+                <div className="bg-muted/70 h-3 w-6 rounded" />
+              </div>
+              <div className="flex-1 space-y-2 pt-1">
+                <div className="bg-muted/70 h-4 w-4/5 rounded" />
+                <div className="bg-muted/50 h-3 w-1/3 rounded" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+type ListViewProps = {
+  /** Agenda já filtrada pela busca e pelos chips. */
+  months: AgendaMonth[]
+  /** Agenda inteira do ano, para achar o próximo evento. */
+  allMonths: AgendaMonth[]
+  isLoading: boolean
+  isError: boolean
+  isFetching: boolean
+  year: number
+  /** Há busca ou filtro ligado: a linha de hoje sai da lista. */
+  isFiltered: boolean
+  /** Mensagem do Floy quando a busca ou o filtro não acham nada. */
+  emptyTitle: string
+  onClearFilters: () => void
+  /** Busca o calendário de novo quando o ano não carregou. */
+  onRetry: () => void
+  /** Aviso do Floy no topo da lista (no celular). */
+  notice?: ReactNode
+}
+
+/** Agenda em lista ("Agenda Day Row" e "Agenda Month Title" no Figma). */
+export function ListView({
+  months,
+  allMonths,
+  isLoading,
+  isError,
+  isFetching,
+  year,
+  isFiltered,
+  emptyTitle,
+  onClearFilters,
+  onRetry,
+  notice,
+}: ListViewProps) {
+  const hasScrolledRef = useRef(false)
+  const hasData = allMonths.length > 0
+  const isEmpty = !(isLoading && !hasData) && months.length === 0
+
+  // Ao abrir (ou trocar de ano), começa em hoje
+  useEffect(() => {
+    if (hasScrolledRef.current || !hasData || isFiltered) return
+    const timer = setTimeout(() => {
+      scrollToToday('auto')
+      hasScrolledRef.current = true
+    }, 50)
+    return () => clearTimeout(timer)
+  }, [hasData, isFiltered])
+
+  const nextDay = upcomingDays(allMonths, 1).find(
+    (day) => dayStartMs(day) > todayUtcMs(),
+  )
+  const firstUpcomingKey = months
+    .flatMap((month) => month.days)
+    .find((day) => !day.isPast)?.key
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {notice}
+      {isFetching && hasData && (
+        <p
+          role="status"
+          className="flex shrink-0 items-center gap-2.5 py-2 text-sm text-slate-700 dark:text-slate-300"
+        >
+          <FloyMini state="pensando" size={32} />
+          Buscando o calendário no site da UFC…
+        </p>
+      )}
+      <div
+        data-agenda-scroll
+        className={cn(
+          'md:calendar-scrollbar relative min-h-0 w-full flex-1 overflow-y-auto md:pr-2',
+          isEmpty ? 'flex items-center justify-center pb-24' : 'pb-32',
+        )}
+      >
+        {isLoading && !hasData ? (
+          <ListSkeleton />
+        ) : months.length > 0 ? (
+          months.map((month) => {
+            const markerAt = isFiltered ? -1 : todayMarkerIndex(month)
             return (
               <section
-                key={`${group.year}-${group.monthName}`}
-                ref={isCurrentMonth ? currentMonthRef : undefined}
-                id={isCurrentMonth ? 'current-month-section' : undefined}
-                className="animate-in fade-in slide-in-from-bottom-4 mb-6 duration-500"
-                style={{ animationDelay: `${idx * 100}ms` }}
+                key={month.key}
+                aria-labelledby={`month-${month.key}`}
+                data-agenda-current-month={month.isCurrent || undefined}
+                className="scroll-mt-2"
               >
-                <div className="bg-background/70 border-border sticky top-0 z-30 mb-4 flex items-center justify-between border-b py-3 backdrop-blur">
-                  <div className="flex items-center gap-3">
-                    <div className="bg-primary text-primary-foreground rounded-md p-2 shadow-sm">
-                      <CalendarDotsIcon weight="bold" className="h-5 w-5" />
-                    </div>
-                    <h2 className="text-foreground font-clash text-2xl font-semibold tracking-tight capitalize">
-                      {group.monthName}{' '}
-                      <span className="text-muted-foreground font-normal">
-                        {group.year}
-                      </span>
-                    </h2>
-                  </div>
-
-                  {isCurrentMonth && (
-                    <span className="border-primary/30 bg-primary/10 text-primary rounded-full border px-2.5 py-0.5 text-xs font-semibold">
-                      Mês atual
+                <div
+                  data-agenda-month-title
+                  className="bg-background/90 sticky top-0 z-10 flex items-baseline justify-between pt-3.5 pb-2.5 backdrop-blur"
+                >
+                  <h2
+                    id={`month-${month.key}`}
+                    className="font-clash text-foreground text-xl font-semibold capitalize md:text-2xl"
+                  >
+                    {month.monthName}{' '}
+                    <span className="font-medium text-slate-500 dark:text-slate-400">
+                      {month.year}
                     </span>
+                  </h2>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    {month.eventCount === 1
+                      ? '1 evento'
+                      : `${month.eventCount} eventos`}
+                  </span>
+                </div>
+                <ol>
+                  {month.days.map((day, index) => (
+                    <DayWithMarker
+                      key={day.key}
+                      day={day}
+                      marker={
+                        index === markerAt ? (
+                          <TodayMarker next={nextDay ?? null} />
+                        ) : null
+                      }
+                      isFirstUpcoming={day.key === firstUpcomingKey}
+                    />
+                  ))}
+                  {markerAt === month.days.length && (
+                    <TodayMarker next={nextDay ?? null} />
                   )}
-                </div>
-
-                <div className="grid gap-3">
-                  {group.events.map((event) => {
-                    return (
-                      <div
-                        key={event.id}
-                        className={cn(
-                          'group bg-card border-border hover:border-primary/30 relative overflow-hidden rounded-lg border p-3 shadow-sm transition-all duration-200 hover:shadow-md',
-                        )}
-                      >
-                        {event.isImportant && (
-                          <Glow
-                            colors={COLORS.COMPULSORY}
-                            className="absolute top-1/2 -left-48 size-72 -translate-y-1/2 blur-2xl"
-                          />
-                        )}
-                        <div className="relative z-20 flex flex-col gap-2 md:flex-row md:items-start">
-                          <div className="shrink-0 md:w-20">
-                            <span
-                              className={cn(
-                                'bg-primary/10 text-primary font-clash inline-flex min-w-12 items-center justify-center rounded-md px-3 py-1 text-sm font-semibold',
-                                event.isImportant &&
-                                  'bg-background/20 text-foreground',
-                              )}
-                            >
-                              {event.originalDateString}
-                            </span>
-                          </div>
-                          <div className="grow">
-                            <p className="text-card-foreground group-hover:text-card-foreground text-sm leading-relaxed">
-                              {event.description}
-                            </p>
-                            <div className="flex flex-wrap gap-2">
-                              {event.description.includes('(PG)') && (
-                                <span className="bg-accent border-border text-foreground/90 relative mt-2 inline-flex items-center overflow-hidden rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wider shadow-2xs select-none">
-                                  <Glow
-                                    colors="#a855f7"
-                                    className="pointer-events-none absolute -left-2 size-6 opacity-90 blur-xs"
-                                  />
-                                  <span className="relative z-10">
-                                    PÓS-GRADUAÇÃO
-                                  </span>
-                                </span>
-                              )}
-                              {event.description.includes('(EAD)') && (
-                                <span className="bg-accent border-border text-foreground/90 relative mt-2 inline-flex items-center overflow-hidden rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wider shadow-2xs select-none">
-                                  <Glow
-                                    colors="#10b981"
-                                    className="pointer-events-none absolute -left-2 size-6 opacity-90 blur-xs"
-                                  />
-                                  <span className="relative z-10">EAD</span>
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
+                </ol>
               </section>
             )
           })
+        ) : hasData ? (
+          <NoResultCard
+            title={emptyTitle}
+            description={`Procurei em ${year} inteiro. Tente outra palavra ou tire o filtro.`}
+            action={
+              <FloyCardAction onClick={onClearFilters}>
+                Limpar filtros
+              </FloyCardAction>
+            }
+          />
         ) : (
-          <div className="w-full p-8 text-center">
-            {isError ? (
-              <Floy
-                state="dormindo"
-                size={88}
-                decorative
-                className="mx-auto mb-3"
-              />
-            ) : (
-              <CalendarBlankIcon
-                weight="bold"
-                className="mx-auto mb-4 h-12 w-12 opacity-20"
-              />
-            )}
-            <p className="text-muted-foreground text-sm">
-              {isError
-                ? `O calendário de ${calendarYear} ainda não está disponível no site da UFC.`
-                : 'Nenhum evento encontrado.'}
-            </p>
-          </div>
+          <NoResultCard
+            state="dormindo"
+            title={
+              isError
+                ? `O calendário de ${year} ainda não está disponível`
+                : 'Nenhum evento encontrado'
+            }
+            description={
+              isError
+                ? 'A UFC ainda não publicou este ano no site, ou o site está fora do ar.'
+                : undefined
+            }
+            action={
+              isError && (
+                <FloyCardAction onClick={onRetry}>
+                  Tentar de novo
+                </FloyCardAction>
+              )
+            }
+          />
         )}
       </div>
-      <UpcomingEvents />
-    </article>
+    </div>
+  )
+}
+
+function DayWithMarker({
+  day,
+  marker,
+  isFirstUpcoming,
+}: {
+  day: AgendaDay
+  marker: ReactNode
+  isFirstUpcoming: boolean
+}) {
+  return (
+    <>
+      {marker}
+      <AgendaDayRow
+        day={day}
+        srDate={srDateLabel(day)}
+        data-agenda-today={day.isToday || undefined}
+        data-agenda-upcoming={isFirstUpcoming || undefined}
+      />
+    </>
   )
 }

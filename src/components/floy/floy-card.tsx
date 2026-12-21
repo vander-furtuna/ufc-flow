@@ -6,7 +6,8 @@ import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 
 import { Floy } from './floy'
-import type { FloyState } from './floy-geometry'
+import { FLOY_ICON_MAX_SIZE, type FloyState } from './floy-geometry'
+import { FloyMini } from './floy-mini'
 
 type FloyCardProps = {
   state: FloyState
@@ -45,7 +46,12 @@ export function FloyCard({
         className,
       )}
     >
-      <Floy state={state} size={floySize} decorative />
+      {/* Abaixo de 64 px entra o Floy pequeno, que ainda muda por estado */}
+      {floySize < FLOY_ICON_MAX_SIZE ? (
+        <FloyMini state={state} size={floySize} />
+      ) : (
+        <Floy state={state} size={floySize} decorative />
+      )}
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="text-foreground text-sm font-semibold">{title}</p>

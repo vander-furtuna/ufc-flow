@@ -1,138 +1,153 @@
 'use client'
 
-import { useCalendar } from '@/contexts/calendar'
 import { cn } from '@/lib/utils'
-import type { AcademicEvent } from '@/types/calendar'
-import { CaretDownIcon, ClockIcon } from '@phosphor-icons/react'
-import { useId, useState, useSyncExternalStore } from 'react'
+import {
+  daysUntil,
+  endDateLabel,
+  relativeLabel,
+  upcomingDays,
+  type AgendaDay,
+  type AgendaMonth,
+} from '../lib/agenda'
 
-// No desktop a lista fica sempre aberta ao lado; no celular, recolhida acima
-// dos meses, com o próximo evento à mostra
-const DESKTOP = '(min-width: 768px)'
-const subscribe = (onChange: () => void) => {
-  const query = window.matchMedia(DESKTOP)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-const useIsDesktop = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(DESKTOP).matches,
-    () => false,
-  )
+const UPCOMING_LIMIT = 4
 
-const formatDay = (event: AcademicEvent) =>
-  new Date(event.date).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: 'short',
-    timeZone: 'UTC',
-  })
-
-function EventItem({ event }: { event: AcademicEvent }) {
-  return (
-    <li className="bg-background border-border flex flex-col gap-2 rounded-lg border p-3 shadow-xs">
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={cn(
-            'bg-primary/10 text-primary font-clash inline-flex items-center rounded-md px-2.5 py-0.5 text-sm font-semibold',
-            event.isImportant && 'bg-compulsory text-background',
-          )}
-        >
-          {formatDay(event)}
-        </span>
-        {event.isRange && (
-          <span className="text-muted-foreground text-xs">
-            Início de período
-          </span>
-        )}
-      </div>
-      <p className="text-card-foreground line-clamp-3 text-sm leading-relaxed">
-        {event.description}
-      </p>
-    </li>
-  )
+function whenLabel(day: AgendaDay) {
+  const inDays = daysUntil(day)
+  if (inDays < 0) return `Agora · até ${endDateLabel(day)}`
+  const label = relativeLabel(inDays)
+  return day.isRange ? `${label} · até ${endDateLabel(day)}` : label
 }
 
-export function UpcomingEvents() {
-  const { upcomingEvents, isLoading } = useCalendar()
-  const isDesktop = useIsDesktop()
-  const [isOpen, setIsOpen] = useState(false)
-  const listId = useId()
-  const expanded = isDesktop || isOpen
-  const [next] = upcomingEvents
+type UpcomingEventsProps = {
+  months: AgendaMonth[]
+  isLoading: boolean
+  onShowDay: (day: AgendaDay) => void
+}
 
-  const title = (
-    <span className="flex min-w-0 items-center gap-3">
-      <span className="bg-primary text-primary-foreground shrink-0 rounded-md p-2 shadow-sm">
-        <ClockIcon weight="bold" className="size-5" />
-      </span>
-      <span className="flex min-w-0 flex-col items-start text-left">
-        <span className="text-foreground font-clash text-xl font-semibold tracking-tight">
-          Próximos eventos
-        </span>
-        {!expanded && next && (
-          <span className="text-muted-foreground w-full truncate text-xs">
-            {formatDay(next)} · {next.description}
-          </span>
-        )}
-      </span>
-    </span>
-  )
+/** "Próximos" do painel lateral no desktop. */
+export function UpcomingEvents({
+  months,
+  isLoading,
+  onShowDay,
+}: UpcomingEventsProps) {
+  const days = upcomingDays(months, UPCOMING_LIMIT)
 
   return (
-    <aside className="w-full shrink-0 md:w-72 lg:w-80">
-      <section className="bg-card border-border flex flex-col gap-3 rounded-lg border p-3 shadow-sm md:sticky md:top-0">
-        {isDesktop ? (
-          <h2>{title}</h2>
-        ) : (
-          // Sanfona no celular (padrão WAI-ARIA: botão dentro do título)
-          <h2>
-            <button
-              type="button"
-              aria-expanded={isOpen}
-              aria-controls={listId}
-              onClick={() => setIsOpen((open) => !open)}
-              className="focus-visible:ring-ring flex min-h-11 w-full items-center justify-between gap-3 rounded-md focus-visible:ring-2 focus-visible:outline-none"
-            >
-              {title}
-              <CaretDownIcon
-                weight="bold"
-                aria-hidden
-                className={cn(
-                  'text-muted-foreground size-4 shrink-0 transition-transform',
-                  isOpen && 'rotate-180',
-                )}
-              />
-            </button>
-          </h2>
-        )}
+    <section aria-labelledby="upcoming-title" className="flex flex-col gap-1">
+      <h2
+        id="upcoming-title"
+        className="font-clash text-foreground px-2 text-lg font-semibold"
+      >
+        Próximos
+      </h2>
 
-        <div id={listId} hidden={!expanded}>
-          {isLoading && upcomingEvents.length === 0 ? (
-            <ul className="grid gap-2" aria-hidden>
-              {Array.from({ length: 3 }).map((_, i) => (
-                <li
-                  key={i}
-                  className="border-border animate-pulse space-y-2 rounded-lg border p-3"
+      {isLoading && days.length === 0 ? (
+        <ul className="grid gap-1" aria-hidden>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <li key={i} className="animate-pulse space-y-2 px-2 py-2.5">
+              <div className="bg-muted h-3 w-16 rounded" />
+              <div className="bg-muted/70 h-4 w-full rounded" />
+            </li>
+          ))}
+        </ul>
+      ) : days.length > 0 ? (
+        <ol className="grid grid-cols-1">
+          {days.map((day) => {
+            const inDays = daysUntil(day)
+            const event = day.events.find((e) => e.isImportant) ?? day.events[0]
+            return (
+              <li key={day.key}>
+                <button
+                  type="button"
+                  onClick={() => onShowDay(day)}
+                  title={event.title}
+                  className="hover:bg-accent focus-visible:ring-ring flex w-full flex-col gap-0.5 rounded-lg px-2 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
                 >
-                  <div className="bg-muted h-5 w-16 rounded-md" />
-                  <div className="bg-muted/70 h-3 w-full rounded" />
-                </li>
-              ))}
-            </ul>
-          ) : upcomingEvents.length > 0 ? (
-            <ol className="grid gap-2">
-              {upcomingEvents.map((event) => (
-                <EventItem key={event.id} event={event} />
-              ))}
-            </ol>
-          ) : (
-            <p className="text-muted-foreground p-2 text-center text-sm">
-              Nenhum evento futuro neste calendário.
-            </p>
-          )}
-        </div>
-      </section>
-    </aside>
+                  <span
+                    className={cn(
+                      'text-xs font-medium',
+                      day.isImportant
+                        ? 'text-orange-700 dark:text-orange-400'
+                        : inDays === 0 && !day.isRange
+                          ? 'font-semibold text-cyan-700 dark:text-cyan-400'
+                          : 'text-slate-600 dark:text-slate-300',
+                    )}
+                  >
+                    {whenLabel(day)}
+                  </span>
+                  <span className="text-foreground truncate text-sm">
+                    {event.title}
+                    {day.events.length > 1 &&
+                      ` e mais ${day.events.length - 1}`}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      ) : (
+        <p className="text-muted-foreground px-2 py-2 text-sm">
+          Nenhum evento futuro neste calendário.
+        </p>
+      )}
+    </section>
+  )
+}
+
+const LEGEND = [
+  {
+    label: 'Hoje',
+    mark: <span className="size-5 rounded-full bg-cyan-700" />,
+  },
+  {
+    label: 'Importante: matrícula e IRA',
+    mark: <span className="size-2 rounded-full bg-orange-500" />,
+  },
+  {
+    label: 'Pós-graduação',
+    mark: <span className="size-2 rounded-full bg-purple-500" />,
+  },
+  {
+    label: 'Ensino a distância',
+    mark: <span className="size-2 rounded-full bg-emerald-500" />,
+  },
+  {
+    label: 'Cinza: já passou',
+    mark: (
+      <span className="font-clash w-6 text-center text-sm font-semibold text-slate-500 dark:text-slate-400">
+        01
+      </span>
+    ),
+  },
+]
+
+/** Legenda das marcas da lista, no painel lateral. */
+export function AgendaLegend({ className }: { className?: string }) {
+  return (
+    <section
+      aria-labelledby="legend-title"
+      className={cn('flex flex-col gap-2 px-2', className)}
+    >
+      <h2
+        id="legend-title"
+        className="text-xs font-semibold tracking-wider text-slate-600 uppercase dark:text-slate-300"
+      >
+        Legenda
+      </h2>
+      <ul className="grid gap-2">
+        {LEGEND.map((item) => (
+          <li
+            key={item.label}
+            className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300"
+          >
+            <span aria-hidden className="flex w-6 justify-center">
+              {item.mark}
+            </span>
+            {item.label}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
