@@ -21,6 +21,9 @@ const STORE_USER_PREFERENCES = STORES.userPreferences
 const STORE_CALENDAR = STORES.academicCalendar
 const STORE_RU = STORES.ruMenus // Store de Cardápio do RU
 
+// Cópia das agendas de antes do formato 2, na mesma chave que a v1 usa
+const SCHEDULES_BACKUP_KEY = 'schedules-backup-v1'
+
 const importantTerms = ['matricula', 'ira']
 
 // Chave primária composta: courseId-year-semester
@@ -54,6 +57,25 @@ class IndexedDBStorage {
     await this.init()
     if (!this.db) throw new Error('Database not initialized')
     await this.db.put(STORE_USER_AGENDAS, schedule)
+  }
+
+  // Guarda as agendas como estavam antes da migração de formato. A que já tem
+  // cópia não é sobrescrita: a cópia é sempre a de antes da primeira migração.
+  async backupSchedulesOnce(schedules: Schedule[]): Promise<void> {
+    await this.init()
+    if (!this.db) throw new Error('Database not initialized')
+    const tx = this.db.transaction(STORE_USER_PREFERENCES, 'readwrite')
+    const saved: Schedule[] =
+      (await tx.store.get(SCHEDULES_BACKUP_KEY))?.value ?? []
+    const savedIds = new Set(saved.map((schedule) => schedule.id))
+    const added = schedules.filter((schedule) => !savedIds.has(schedule.id))
+    if (added.length > 0) {
+      await tx.store.put({
+        key: SCHEDULES_BACKUP_KEY,
+        value: [...saved, ...added],
+      })
+    }
+    await tx.done
   }
 
   async deleteSchedule(id: string): Promise<void> {
@@ -364,6 +386,8 @@ export const getSchedulesByCourse = (courseId: string) =>
   storage.getSchedulesByCourse(courseId)
 export const getAllSchedules = () => storage.getAllSchedules()
 export const saveSchedule = (s: Schedule) => storage.saveSchedule(s)
+export const backupSchedulesOnce = (s: Schedule[]) =>
+  storage.backupSchedulesOnce(s)
 export const deleteSchedule = (id: string) => storage.deleteSchedule(id)
 export const getCalendar = (year: number) => storage.getCalendar(year)
 export const getCalendarRecord = (year: number) =>

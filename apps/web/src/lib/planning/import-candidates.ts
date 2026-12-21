@@ -1,3 +1,6 @@
+import { SCHEDULE_MAX_EXTRA_COURSES } from '@ufc-flow/contracts'
+
+import type { ScheduledClass } from '@/types/class'
 import type { Course } from '@/types/course'
 import type { Schedule } from '@/types/schedule'
 
@@ -18,6 +21,11 @@ export type ImportCandidate = {
   options: CourseOption[]
   // Agenda antiga cuja EC existe em mais de um curso: o usuário confirma
   ambiguous: boolean
+  // Slugs dos cursos extras da agenda, para a importação
+  extraCourses: string[]
+  // Outros cursos cujas listas podem ter turmas da agenda: os extras e os que
+  // trouxeram cada turma (o curso extra pode ter saído da lista depois)
+  otherCourses: { id: string; slug: string }[]
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -55,12 +63,24 @@ export function findImportCandidates(
           b.matches - a.matches || a.courseName.localeCompare(b.courseName),
       )
     if (options.length === 0) return []
+    const extraIds = schedule.extraCourseIds ?? []
+    const otherIds = new Set([
+      ...extraIds,
+      ...schedule.classes.flatMap((cls) => cls.offeringCourseId ?? []),
+    ])
     return [
       {
         schedule,
         term: termOf(schedule),
         options,
         ambiguous: options.length > 1,
+        extraCourses: extraIds
+          .flatMap((id) => courses.find((course) => course.id === id) ?? [])
+          .map((course) => course.slug)
+          .slice(0, SCHEDULE_MAX_EXTRA_COURSES),
+        otherCourses: courses
+          .filter((course) => otherIds.has(course.id))
+          .map(({ id, slug }) => ({ id, slug })),
       },
     ]
   })
@@ -69,12 +89,12 @@ export function findImportCandidates(
 export const sectionKey = (code: string, sectionCode: string) =>
   `${code}|${sectionCode}`
 
-// Disciplinas cujas turmas não existem no semestre coletado
+// Turmas que as listas coletadas do semestre não têm
 export function missingClasses(
   schedule: Schedule,
   available: ReadonlySet<string>,
-): string[] {
-  return schedule.classes
-    .filter((cls) => !available.has(sectionKey(cls.code, cls.sectionId)))
-    .map((cls) => cls.code)
+): ScheduledClass[] {
+  return schedule.classes.filter(
+    (cls) => !available.has(sectionKey(cls.code, cls.sectionId)),
+  )
 }

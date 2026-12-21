@@ -189,7 +189,7 @@ flowchart LR
 - [x] Anônimo continua 100% local.
 - [ ] Outros cursos na agenda (D107), em quatro PRs:
   - [x] Regras e API: vaga por equivalência no `academic-core`, `extraCourses` e `offers` na API.
-  - [ ] Dados no web: agendas locais no formato 2, turmas dos cursos extras e importação.
+  - [x] Dados no web: agendas locais no formato 2, turmas dos cursos extras e importação.
   - [ ] Telas: abas, diálogo de cursos e turmas de outros cursos.
   - [ ] Cabeçalho compacto, depois do desenho no Figma.
 - [x] Redesenho da página da agenda conforme `Agenda-Notificacoes` e `Mobile-Agenda` (resumo "Na agenda", calendário da semana, aviso compacto e barra do celular), feito no PR 7.3. A lista de disciplinas do curso continua abaixo do resumo, porque é por ela que as turmas entram na agenda e o mockup não mostra outro caminho.

@@ -95,6 +95,28 @@ describe('findImportCandidates', () => {
     ])
   })
 
+  it('junta os cursos extras e os que trouxeram cada turma', () => {
+    const [candidate] = findImportCandidates(
+      [
+        schedule({
+          courseSlug: 'engenharia-de-computacao',
+          curriculumSlug: '2006-2',
+          extraCourseIds: ['engenharia-eletrica', 'fora-do-catalogo'],
+          classes: [
+            { ...cls('PSI0001'), offeringCourseId: 'psicologia' },
+            cls('ECO0001'),
+          ],
+        }),
+      ],
+      courses,
+    )
+    expect(candidate!.extraCourses).toEqual(['engenharia-eletrica'])
+    expect(candidate!.otherCourses.map(({ slug }) => slug)).toEqual([
+      'engenharia-eletrica',
+      'psicologia',
+    ])
+  })
+
   it('ignora agenda vazia, id que não é UUID e EC desconhecida', () => {
     expect(
       findImportCandidates(
@@ -113,7 +135,9 @@ describe('missingClasses', () => {
   it('conta as turmas que o semestre coletado não tem', () => {
     const local = schedule({ classes: [cls('ECO0001'), cls('ECO0002', '02')] })
     expect(
-      missingClasses(local, new Set(['ECO0001|01', 'ECO0002|01'])),
+      missingClasses(local, new Set(['ECO0001|01', 'ECO0002|01'])).map(
+        (item) => item.code,
+      ),
     ).toEqual(['ECO0002'])
   })
 })

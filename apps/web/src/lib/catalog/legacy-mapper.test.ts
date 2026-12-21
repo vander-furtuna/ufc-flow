@@ -210,6 +210,22 @@ describe('toLegacyCourse', () => {
     expect(integrative).toMatchObject({ nature: 'OPTATIVA', type: 'OUTRO' })
   })
 
+  it('guarda a expressão só da equivalência que exige disciplinas juntas', () => {
+    const both = {
+      kind: 'and' as const,
+      items: [
+        { kind: 'subject' as const, code: 'CEC0001' },
+        { kind: 'subject' as const, code: 'CEC0002' },
+      ],
+    }
+    const [mapped] = toLegacyCourse(course, [
+      { ...curriculum, subjects: [subject({ equivalences: both })] },
+    ]).curriculumStructures[0]!.subjects
+    expect(mapped!.equivalences).toEqual(['CEC0001', 'CEC0002'])
+    expect(mapped!.equivalenceExpr).toEqual(both)
+    expect(structure.subjects[1]).not.toHaveProperty('equivalenceExpr')
+  })
+
   it('sem branchs de cor nula ficam com a cor neutra', () => {
     const other = toLegacyCourse(course, [
       {

@@ -59,12 +59,15 @@ export function ScheduleImportPrompt() {
       const candidates = findImportCandidates(local, courses)
       if (candidates.length === 0 || cancelled) return
       const preview = await previewImportAction(
-        candidates.flatMap((candidate) =>
-          candidate.options.map((option) => ({
-            term: candidate.term,
-            courseSlug: option.courseSlug,
-          })),
-        ),
+        // Os cursos das agendas primeiro, porque o limite corta o fim
+        [
+          ...candidates.flatMap(({ term, options }) =>
+            options.map(({ courseSlug }) => ({ term, courseSlug })),
+          ),
+          ...candidates.flatMap(({ term, otherCourses }) =>
+            otherCourses.map(({ slug }) => ({ term, courseSlug: slug })),
+          ),
+        ],
       )
       // Só abre se ao menos uma agenda pode entrar (semestre coletado)
       const importable = candidates.some((candidate) =>
@@ -95,7 +98,7 @@ export function ScheduleImportPrompt() {
     startImport(async () => {
       const result = await importSchedulesAction({
         schedules: choices.map(({ candidate, option }) =>
-          toImportEntry(candidate.schedule, option),
+          toImportEntry(candidate.schedule, option, candidate.extraCourses),
         ),
       })
       if (!result.ok) {

@@ -51,6 +51,8 @@ const candidate = (
   term,
   options,
   ambiguous: options.length > 1,
+  extraCourses: [],
+  otherCourses: [],
 })
 
 const candidates = [
@@ -78,14 +80,14 @@ const preview: ImportPreview = {
   '2025.2|eng-comp': { available: false, sections: [] },
 }
 
-function setup(isMobile = false) {
+function setup(isMobile = false, items = candidates, found = preview) {
   const onImport = vi.fn()
   const onDismiss = vi.fn()
   render(
     <ScheduleImportDialog
       open
-      candidates={candidates}
-      preview={preview}
+      candidates={items}
+      preview={found}
       isMobile={isMobile}
       isImporting={false}
       onImport={onImport}
@@ -154,6 +156,48 @@ describe('ScheduleImportDialog', () => {
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true)
+  })
+
+  it('procura as turmas também nos outros cursos da agenda', () => {
+    const base = candidate('x', 'Com Elétrica', '2026.2', [
+      'ECO0001',
+      'EEL0001',
+    ])
+    const withOther = {
+      ...base,
+      schedule: {
+        ...base.schedule,
+        classes: base.schedule.classes.map((item) =>
+          item.code === 'EEL0001'
+            ? { ...item, offeringCourseId: '657475' }
+            : item,
+        ),
+      },
+      otherCourses: [{ id: '657475', slug: 'eng-eletrica' }],
+    }
+    setup(false, [withOther], {
+      ...preview,
+      '2026.2|eng-eletrica': { available: true, sections: ['EEL0001|01'] },
+    })
+    expect(
+      within(row('Com Elétrica')).getByText(
+        'Engenharia de Computação · todas as turmas encontradas',
+      ),
+    ).toBeTruthy()
+
+    cleanup()
+    setup(false, [withOther], {
+      ...preview,
+      '2026.2|eng-eletrica': { available: false, sections: [] },
+    })
+    expect(
+      within(row('Com Elétrica')).getByText(
+        '1 turma de outro curso ainda não foi coletada pelo Flow e fica de fora',
+      ),
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('button', { name: 'Selecione uma agenda' }),
+    ).toBeTruthy()
   })
 
   it('no celular vira folha inferior, e "Agora não" dispensa', async () => {

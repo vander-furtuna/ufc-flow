@@ -1,3 +1,5 @@
+import type { RequirementExpr } from '@ufc-flow/academic-core'
+
 export type CourseIconName =
   'cpu' | 'zap' | 'brain' | 'coins' | 'dollar-sign' | 'music' | (string & {})
 
@@ -47,6 +49,9 @@ export type Subject = {
   branch: string[]
   prerequisites: string[]
   equivalences: string[]
+  // Só quando a equivalência exige disciplinas juntas (`E`); sem ela, qualquer
+  // código de `equivalences` basta
+  equivalenceExpr?: RequirementExpr
   corequisites: string[]
   slug: string
   details?: {
