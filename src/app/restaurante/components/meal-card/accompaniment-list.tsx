@@ -29,9 +29,9 @@ export function AccompanimentList({
         {categories.map((category) => (
           <div
             key={category.category}
-            className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2 py-2.5 sm:grid-cols-[7rem_minmax(0,1fr)]"
+            className="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-4 py-2.5 lg:grid-cols-[7.5rem_minmax(0,1fr)] lg:gap-x-3"
           >
-            <dt className="text-muted-foreground text-[13px] leading-5">
+            <dt className="text-muted-foreground text-[13px] leading-5 break-words">
               {category.category}
             </dt>
             <dd className="m-0 flex flex-col gap-1">
