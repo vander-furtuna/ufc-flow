@@ -22,6 +22,7 @@ const view: ScheduleView = {
   position: 0,
   createdAt: '2026-11-01T12:00:00.000Z',
   updatedAt: '2026-11-02T12:00:00.000Z',
+  extraCourses: [],
   items: [
     {
       sectionId: SECTION,
@@ -36,6 +37,7 @@ const view: ScheduleView = {
       addedAt: '2026-11-01T12:00:00.000Z',
       changed: true,
       removed: false,
+      offers: [],
     },
   ],
 }

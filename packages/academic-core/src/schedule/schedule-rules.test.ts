@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { GradeRules } from './grade-slot'
 import { checkScheduleAddition, validateSchedule } from './schedule-rules'
 import type { ScheduleSection, TimeSlot } from './types'
 
@@ -89,5 +90,70 @@ describe('checkScheduleAddition', () => {
 
   it('não acusa a turma que já está na agenda', () => {
     expect(checkScheduleAddition([calculo, programacao], calculo)).toEqual([])
+  })
+})
+
+describe('equivalentes na agenda (D107)', () => {
+  const rules: GradeRules = {
+    subjectCodes: new Set(['SBL0080', 'ECO0010']),
+    equivalences: new Map([
+      [
+        'SBL0080',
+        {
+          kind: 'or',
+          items: [
+            { kind: 'subject', code: 'EEL0072' },
+            { kind: 'subject', code: 'CEC0058' },
+          ],
+        },
+      ],
+      [
+        'ECO0010',
+        {
+          kind: 'and',
+          items: [
+            { kind: 'subject', code: 'AAA0001' },
+            { kind: 'subject', code: 'BBB0002' },
+          ],
+        },
+      ],
+    ]),
+  }
+  const daGrade = section('g1', 'SBL0080', slot(1, '08:00', '10:00'))
+  const equivalente = section('e1', 'EEL0072', slot(2, '08:00', '10:00'))
+  const outraEquivalente = section('e2', 'CEC0058', slot(3, '08:00', '10:00'))
+  const livre = section('l1', 'ZZZ9999', slot(4, '08:00', '10:00'))
+  const parteA = section('p1', 'AAA0001', slot(5, '08:00', '10:00'))
+  const parteB = section('p2', 'BBB0002', slot(5, '10:00', '12:00'))
+
+  it.each([
+    ['equivalente depois da disciplina da EC', daGrade, equivalente],
+    ['disciplina da EC depois da equivalente', equivalente, daGrade],
+    ['duas equivalentes da mesma', equivalente, outraEquivalente],
+  ])('recusa: %s', (_, existing, candidate) => {
+    const violation = {
+      code: 'SCHEDULE_EQUIVALENT_SUBJECT',
+      subjectCode: 'SBL0080',
+      sectionIds: [existing.id, candidate.id],
+    }
+    expect(checkScheduleAddition([existing], candidate, rules)).toEqual([
+      violation,
+    ])
+    expect(validateSchedule([existing, candidate], rules)).toEqual([violation])
+  })
+
+  it('aceita optativa livre e as partes de uma equivalência com E', () => {
+    expect(checkScheduleAddition([daGrade, equivalente], livre, rules)).toEqual(
+      [],
+    )
+    expect(checkScheduleAddition([parteA], parteB, rules)).toEqual([])
+    expect(validateSchedule([daGrade, livre, parteA, parteB], rules)).toEqual(
+      [],
+    )
+  })
+
+  it('sem as regras da EC, compara só o código', () => {
+    expect(checkScheduleAddition([daGrade], equivalente)).toEqual([])
+    expect(validateSchedule([daGrade, equivalente])).toEqual([])
   })
 })

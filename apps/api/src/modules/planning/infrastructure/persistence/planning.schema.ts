@@ -59,6 +59,21 @@ export const schedules = pgTable(
   (table) => [index('schedules_user').on(table.userId, table.position)],
 )
 
+// Outros cursos de onde a agenda puxa turmas (D107)
+export const scheduleExtraCourses = pgTable(
+  'schedule_extra_courses',
+  {
+    scheduleId: uuid('schedule_id')
+      .notNull()
+      .references(() => schedules.id, { onDelete: 'cascade' }),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => courses.id, { onDelete: 'cascade' }),
+    position: smallint('position').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.scheduleId, table.courseId] })],
+)
+
 export const scheduleItems = pgTable(
   'schedule_items',
   {

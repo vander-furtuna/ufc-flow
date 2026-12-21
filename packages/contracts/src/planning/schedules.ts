@@ -35,6 +35,15 @@ export const scheduleColorSchema = z
 // Limites de uma agenda: cabe com folga no semestre mais cheio
 export const SCHEDULE_MAX_ITEMS = 40
 export const SCHEDULES_MAX_PER_IMPORT = 50
+// Outros cursos de onde a agenda puxa turmas (D107)
+export const SCHEDULE_MAX_EXTRA_COURSES = 3
+
+const extraCoursesSchema = z.array(slugSchema).max(SCHEDULE_MAX_EXTRA_COURSES)
+
+// Curso que oferta a turma e as vagas reservadas para ele (D12)
+export const sectionOfferSchema = z
+  .object({ courseSlug: slugSchema, reservedSeats: z.int().nonnegative() })
+  .meta({ id: 'SectionOffer' })
 
 const scheduleNameSchema = z
   .string()
@@ -59,6 +68,8 @@ export const scheduleItemSchema = z
     changed: z.boolean(),
     // A turma saiu do SIGAA
     removed: z.boolean(),
+    // Vazio quando a turma saiu do SIGAA
+    offers: z.array(sectionOfferSchema),
   })
   .meta({ id: 'ScheduleItem' })
 
@@ -73,6 +84,7 @@ export const scheduleSchema = z
     position: z.int().nonnegative(),
     createdAt: isoDateTimeSchema,
     updatedAt: isoDateTimeSchema,
+    extraCourses: z.array(slugSchema),
     items: z.array(scheduleItemSchema),
   })
   .meta({ id: 'Schedule' })
@@ -102,6 +114,8 @@ export const scheduleInputSchema = z
     term: termSchema,
     name: scheduleNameSchema,
     position: z.int().nonnegative().default(0),
+    // Ausente mantém os cursos já gravados
+    extraCourses: extraCoursesSchema.optional(),
     items: z.array(scheduleItemInputSchema).max(SCHEDULE_MAX_ITEMS),
   })
   .meta({ id: 'ScheduleInput' })
@@ -123,6 +137,8 @@ export const scheduleImportEntrySchema = z
     curriculumSlug: slugSchema,
     term: termSchema,
     name: scheduleNameSchema,
+    // Curso desconhecido é ignorado, sem falhar a agenda
+    extraCourses: extraCoursesSchema.optional(),
     items: z.array(scheduleImportItemSchema).max(SCHEDULE_MAX_ITEMS),
   })
   .meta({ id: 'ScheduleImportEntry' })
@@ -152,13 +168,15 @@ export const scheduleImportResultSchema = z
     notFound: z.array(
       z.object({ subjectCode: z.string(), sectionCode: z.string() }),
     ),
-    // Turmas que existem, mas repetem a disciplina ou conflitam no horário
+    // Turmas que existem, mas repetem a disciplina (ou uma equivalente dela)
+    // ou conflitam no horário
     skipped: z.array(
       z.object({
         subjectCode: z.string(),
         sectionCode: z.string(),
         reason: z.enum([
           'SCHEDULE_DUPLICATE_SUBJECT',
+          'SCHEDULE_EQUIVALENT_SUBJECT',
           'SCHEDULE_TIME_CONFLICT',
         ]),
       }),
@@ -172,6 +190,7 @@ export const scheduleImportResponseSchema = z
   .meta({ id: 'ScheduleImportResponse' })
 
 export type ScheduleColor = z.infer<typeof scheduleColorSchema>
+export type SectionOffer = z.infer<typeof sectionOfferSchema>
 export type ScheduleItemView = z.infer<typeof scheduleItemSchema>
 export type ScheduleView = z.infer<typeof scheduleSchema>
 export type ScheduleListQuery = z.infer<typeof scheduleListQuerySchema>

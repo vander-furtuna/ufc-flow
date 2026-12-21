@@ -85,6 +85,13 @@
       "when": 1793833776660,
       "tag": "0011_evaluation",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797890414238,
+      "tag": "0012_schedule_extra_courses",
+      "breakpoints": true
     }
   ]
 }

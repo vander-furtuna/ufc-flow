@@ -93,7 +93,7 @@ export class SchedulesController {
   @ApiOperation({
     summary: 'Importar as agendas locais',
     description:
-      'Cada agenda vai com o UUID local, que vira o id no servidor: reenviar não duplica (ALREADY_IMPORTED). As turmas são achadas pela chave natural; as que não existem voltam em notFound e as que repetem disciplina ou conflitam, em skipped.',
+      'Cada agenda vai com o UUID local, que vira o id no servidor: reenviar não duplica (ALREADY_IMPORTED). As turmas são achadas pela chave natural; as que não existem voltam em notFound e as que repetem disciplina, trazem uma equivalente ou conflitam, em skipped. Curso extra desconhecido é ignorado.',
   })
   @ApiJsonBody('ScheduleImportInput')
   @ApiJson(200, 'Resultado por agenda', schemaRef('ScheduleImportResponse'))
@@ -110,7 +110,7 @@ export class SchedulesController {
   @ApiOperation({
     summary: 'Criar ou substituir uma agenda',
     description:
-      'O id é gerado no cliente. A agenda é gravada inteira e vale a última escrita. Turma nova não pode repetir disciplina, conflitar no horário nem estar removida; as que já estavam ficam mesmo se o horário mudou no SIGAA.',
+      'O id é gerado no cliente. A agenda é gravada inteira e vale a última escrita. As turmas podem ser de qualquer curso do semestre. Turma nova não pode repetir disciplina, trazer uma equivalente de outra que já está na agenda (SCHEDULE_EQUIVALENT_SUBJECT), conflitar no horário nem estar removida; as que já estavam ficam. Sem extraCourses, os cursos extras gravados continuam.',
   })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiJsonBody('ScheduleInput')

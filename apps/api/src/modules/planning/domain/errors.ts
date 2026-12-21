@@ -36,6 +36,12 @@ export const PlanningErrors = {
       'CONFLICT',
       'A agenda já tem uma turma desta disciplina',
     ),
+  equivalentSubject: () =>
+    new DomainError(
+      'SCHEDULE_EQUIVALENT_SUBJECT',
+      'CONFLICT',
+      'A agenda já tem uma turma que cumpre a mesma disciplina da sua grade',
+    ),
   timeConflict: () =>
     new DomainError(
       'SCHEDULE_TIME_CONFLICT',

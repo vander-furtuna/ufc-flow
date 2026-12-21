@@ -71,6 +71,7 @@ const view = (overrides: Partial<ScheduleView> = {}): ScheduleView => ({
   position: 0,
   createdAt: '2026-11-01T12:00:00.000Z',
   updatedAt: '2026-11-01T12:00:00.000Z',
+  extraCourses: [],
   items: [],
   ...overrides,
 })
@@ -138,6 +139,7 @@ describe('ScheduleProvider na conta', () => {
             addedAt: '2026-11-02T12:00:00.000Z',
             changed: false,
             removed: false,
+            offers: [],
           },
         ],
       }),
@@ -196,6 +198,7 @@ describe('ScheduleProvider na conta', () => {
       addedAt: '2026-11-02T12:00:00.000Z',
       changed: true,
       removed: false,
+      offers: [],
     }
     mocks.listSchedulesAction.mockResolvedValue({
       ok: true,

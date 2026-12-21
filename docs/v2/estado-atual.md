@@ -244,6 +244,9 @@ A `main` foi apagada no remoto (D20). As branches já mescladas ficam por enquan
 - **Meu IRA** (branch `feature/meu-ira`, D104), igual ao da v1:
   - `/ira`: envio do PDF do histórico do SIGAA, animação do cálculo com o Floy, painel com IRA, observações do Floy, indicadores, evolução por semestre, distribuição das notas, simulador de meta e semestres com busca; "Meu IRA" no menu.
   - Regras no `academic-core` (`ira/`), com testes sobre um histórico fictício; `Slider` novo em `components/ui`.
+- **Outros cursos na agenda — regras e API** (branch `feature/agenda-outros-cursos-api`, D107):
+  - `gradeSlotOf` e `classifySubject` no `academic-core`: a equivalente ocupa a vaga da disciplina da grade.
+  - Migration `0012_schedule_extra_courses`; `extraCourses` e `offers` nas respostas de agenda, na importação e na exportação dos dados.
 - **Modelagem v2 fechada** ([modelagem.md](modelagem.md)), com 97 decisões (D1–D97) e 11 lacunas resolvidas (L1–L11).
 - **39 telas desenhadas** para desktop, mobile e extensão ([telas.md](telas.md)).
 

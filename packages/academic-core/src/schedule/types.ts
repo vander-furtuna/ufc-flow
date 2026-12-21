@@ -21,4 +21,11 @@ export type ScheduleViolation =
       subjectCode: string
       sectionIds: string[]
     }
+  // Turmas de códigos diferentes para a mesma disciplina da EC: ela e uma
+  // equivalente, ou duas equivalentes
+  | {
+      code: 'SCHEDULE_EQUIVALENT_SUBJECT'
+      subjectCode: string
+      sectionIds: string[]
+    }
   | { code: 'SCHEDULE_TIME_CONFLICT'; sectionIds: [string, string] }
