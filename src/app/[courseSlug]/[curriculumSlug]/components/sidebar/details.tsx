@@ -125,7 +125,7 @@ export function Details({ code }: DetailsProps) {
                     Turma {classItem.sectionId}
                   </strong>
 
-                  <div className="flex items-stretch gap-0.5">
+                  <div className="flex items-center gap-0.5">
                     <UserIcon
                       weight="bold"
                       className="text-muted-foreground inline size-4"
