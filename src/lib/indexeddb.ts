@@ -24,6 +24,11 @@ const STORE_RU = 'ru_menus' // Store de Cardápio do RU
 
 const importantTerms = ['matricula', 'ira']
 
+// Cópia das agendas como estavam antes da migração para o formato 2
+// (turmas de outros cursos). Fica em user_preferences, sem nova store, porque
+// a v2 abre o mesmo banco numa versão mais nova.
+const SCHEDULES_BACKUP_KEY = 'schedules-backup-v1'
+
 // Chave primária composta: courseId-year-semester
 const generateKey = (courseId: string, year: number, semester: number) =>
   `${courseId}-${year}-${semester}`
@@ -153,6 +158,31 @@ class IndexedDBStorage {
       key: 'completedSubjects',
       value: subjects,
     })
+  }
+
+  /**
+   * Guarda a versão original das agendas antes de migrá-las. Uma agenda que
+   * já tem cópia não é sobrescrita, então a cópia é sempre a de antes da
+   * primeira migração.
+   */
+  async backupSchedulesOnce(schedules: Schedule[]): Promise<void> {
+    if (schedules.length === 0) return
+    await this.init()
+    if (!this.db) throw new Error('Database not initialized')
+
+    const tx = this.db.transaction(STORE_USER_PREFERENCES, 'readwrite')
+    const record = await tx.store.get(SCHEDULES_BACKUP_KEY)
+    const saved: Schedule[] = record?.value ?? []
+    const savedIds = new Set(saved.map((schedule) => schedule.id))
+    const toAdd = schedules.filter((schedule) => !savedIds.has(schedule.id))
+
+    if (toAdd.length > 0) {
+      await tx.store.put({
+        key: SCHEDULES_BACKUP_KEY,
+        value: [...saved, ...toAdd],
+      })
+    }
+    await tx.done
   }
 
   // Salva ou atualiza dados de um período específico de um curso
@@ -439,6 +469,8 @@ export const getSchedulesByCourse = (courseId: string) =>
 export const getAllSchedules = () => storage.getAllSchedules()
 export const saveSchedule = (s: Schedule) => storage.saveSchedule(s)
 export const deleteSchedule = (id: string) => storage.deleteSchedule(id)
+export const backupSchedulesOnce = (s: Schedule[]) =>
+  storage.backupSchedulesOnce(s)
 export const getCalendar = (year: number) => storage.getCalendar(year)
 export const getCalendarRecord = (year: number) =>
   storage.getCalendarRecord(year)
