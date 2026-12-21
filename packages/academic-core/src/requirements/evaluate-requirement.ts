@@ -5,7 +5,8 @@ import type { RequirementExpr } from './types'
 // não se encadeiam (não são transitivas), como no SIGAA.
 export type Equivalences = ReadonlyMap<string, RequirementExpr>
 
-function evaluate(
+// Avalia a árvore com o critério de quem chama para cada código
+export function evaluateExpression(
   expr: RequirementExpr,
   isMet: (code: string) => boolean,
 ): boolean {
@@ -13,9 +14,9 @@ function evaluate(
     case 'subject':
       return isMet(expr.code)
     case 'and':
-      return expr.items.every((item) => evaluate(item, isMet))
+      return expr.items.every((item) => evaluateExpression(item, isMet))
     case 'or':
-      return expr.items.some((item) => evaluate(item, isMet))
+      return expr.items.some((item) => evaluateExpression(item, isMet))
   }
 }
 
@@ -30,7 +31,9 @@ export function isSubjectCompleted(
   const equivalence = equivalences?.get(code)
   return (
     equivalence !== undefined &&
-    evaluate(equivalence, (equivalentCode) => completed.has(equivalentCode))
+    evaluateExpression(equivalence, (equivalentCode) =>
+      completed.has(equivalentCode),
+    )
   )
 }
 
@@ -40,7 +43,7 @@ export function isRequirementMet(
   equivalences?: Equivalences,
 ): boolean {
   if (!expr) return true
-  return evaluate(expr, (code) =>
+  return evaluateExpression(expr, (code) =>
     isSubjectCompleted(code, completed, equivalences),
   )
 }
