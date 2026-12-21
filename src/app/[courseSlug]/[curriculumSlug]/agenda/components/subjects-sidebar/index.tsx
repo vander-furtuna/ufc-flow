@@ -1,7 +1,7 @@
 'use client'
 
-import { useCourse } from '@/contexts/course'
 import { useClass } from '@/contexts/class'
+import { useSchedule } from '@/contexts/schedule'
 import { CaretUpIcon, QuestionIcon } from '@phosphor-icons/react'
 import { useState } from 'react'
 import Link from 'next/link'
@@ -10,24 +10,95 @@ import { Button } from '@/components/ui/button'
 import { ModeToggle } from '@/components/theme-toggle'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { SubjectsSearchBar } from './subjects-search-bar'
-import { SemesterSelector } from './semester-selector'
+import { CourseHeader } from './course-header'
 import { ScheduleControls } from './schedule-controls'
 import { SubjectsList } from './subjects-list'
+import { OtherCoursesPanel } from './other-courses-panel'
+import { cn } from '@/lib/utils'
+
+export type SidebarTab = 'own' | 'others'
+
+function SidebarTabs({
+  tab,
+  onChange,
+  extraCount,
+}: {
+  tab: SidebarTab
+  onChange: (tab: SidebarTab) => void
+  extraCount: number
+}) {
+  const options: { value: SidebarTab; label: string }[] = [
+    { value: 'own', label: 'Seu curso' },
+    {
+      value: 'others',
+      label: extraCount > 0 ? `Outros cursos (${extraCount})` : 'Outros cursos',
+    },
+  ]
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Disciplinas"
+      id="tour-sidebar-tabs"
+      className="bg-accent/60 border-border/60 flex w-full shrink-0 rounded-full border p-1"
+    >
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="tab"
+          aria-selected={tab === option.value}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            'text-muted-foreground flex-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+            tab === option.value && 'bg-background text-foreground shadow-sm',
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  )
+}
 
 export function SubjectsSidebar({
   onDownloadSchedule,
   startTutorial,
   wasTutorialShown,
+  tab: controlledTab,
+  onTabChange,
+  tourLayout,
 }: {
   onDownloadSchedule?: () => void
   startTutorial?: () => void
   wasTutorialShown?: boolean
+  // A página controla a aba para o tutorial poder trocar de aba
+  tab?: SidebarTab
+  onTabChange?: (tab: SidebarTab) => void
+  // Durante o tutorial no celular, abre ou fecha a gaveta conforme o passo
+  tourLayout?: 'sidebar-focus' | 'calendar-focus' | 'balanced'
 }) {
   const isMobile = useMediaQuery('(max-width: 768px)')
-  const [isMobileMenuExpanded, setIsMobileMenuExpanded] = useState(false)
+  const [isMobileMenuOpen, setIsMobileMenuExpanded] = useState(false)
+  const isMobileMenuExpanded =
+    tourLayout === 'sidebar-focus'
+      ? true
+      : tourLayout === 'calendar-focus'
+        ? false
+        : isMobileMenuOpen
 
-  const { selectedCourse } = useCourse()
   const { isClassLoading } = useClass()
+  const { currentSchedule } = useSchedule()
+  const [localTab, setLocalTab] = useState<SidebarTab>('own')
+  const tab = controlledTab ?? localTab
+  const setTab = (next: SidebarTab) => {
+    setLocalTab(next)
+    onTabChange?.(next)
+  }
+  const extraCount = currentSchedule?.extraCourseIds?.length ?? 0
+  const tabs = (
+    <SidebarTabs tab={tab} onChange={setTab} extraCount={extraCount} />
+  )
 
   return isMobile ? (
     <div className="absolute bottom-0 z-500 flex h-fit max-h-dvh w-full flex-col items-center justify-end transition-all">
@@ -39,7 +110,7 @@ export function SubjectsSidebar({
         <button
           className="bg-accent text-foreground/90 hover:bg-accent/80 group/mobile-menu relative flex size-10 shrink-0 items-center justify-center rounded-full border transition-all"
           data-state={isMobileMenuExpanded ? 'expanded' : 'collapsed'}
-          onClick={() => setIsMobileMenuExpanded(!isMobileMenuExpanded)}
+          onClick={() => setIsMobileMenuExpanded(!isMobileMenuOpen)}
         >
           <CaretUpIcon
             weight="bold"
@@ -62,11 +133,9 @@ export function SubjectsSidebar({
               </div>
             </div>
           )}
-          <h2 className="text-foreground/90 font-clash text-3xl font-semibold">
-            {selectedCourse?.name}
-          </h2>
-          <SemesterSelector />
-          <SubjectsList showLine />
+          <CourseHeader isMobile onShowExtras={() => setTab('others')} />
+          {tabs}
+          {tab === 'own' ? <SubjectsList showLine /> : <OtherCoursesPanel />}
           <SubjectsSearchBar className="fixed" />
           <div className="to-background fixed bottom-0 left-1/2 z-400 h-12 w-full -translate-x-1/2 bg-linear-to-b from-transparent"></div>
         </div>
@@ -99,15 +168,13 @@ export function SubjectsSidebar({
           <ModeToggle />
         </div>
       </header>
-      <div className="border-border/50 mt-8 flex w-full flex-col gap-3 border-b pb-3">
-        <h2 className="text-foreground/90 font-clash text-3xl font-semibold">
-          {selectedCourse?.name}
-        </h2>
-        <SemesterSelector />
+      <div className="border-border/50 mt-6 flex w-full flex-col gap-3 border-b pb-3">
+        <CourseHeader onShowExtras={() => setTab('others')} />
 
         <div className="flex w-full flex-col gap-2">
           <ScheduleControls onDownloadSchedule={onDownloadSchedule} />
         </div>
+        {tabs}
       </div>
       <div className="no-scrollbar relative flex h-full flex-col gap-4 pb-20 md:overflow-y-auto">
         {isClassLoading && (
@@ -120,7 +187,7 @@ export function SubjectsSidebar({
             </div>
           </div>
         )}
-        <SubjectsList />
+        {tab === 'own' ? <SubjectsList /> : <OtherCoursesPanel />}
       </div>
       <SubjectsSearchBar />
       <div className="to-background absolute bottom-0 left-1/2 z-300 h-12 w-full -translate-x-1/2 bg-linear-to-b from-transparent"></div>

@@ -1,4 +1,5 @@
 import {
+  backupSchedulesOnce,
   getAllSchedules,
   saveCompletedSubjects,
   saveSchedule,
@@ -13,6 +14,13 @@ import type {
 import type { Schedule } from '@/types/schedule'
 import { checkTimeConflict } from '@/utils/check-time-conflict'
 import { resolveLegacyScheduleCourse } from '@/utils/resolve-schedule-course'
+import {
+  classifySubject,
+  gradeSlotOf,
+  migrateSchedule,
+  needsMigration,
+  SCHEDULE_SCHEMA_VERSION,
+} from '@/utils/cross-course'
 import {
   createContext,
   useCallback,
@@ -62,6 +70,8 @@ type ScheduleContextData = {
   removeClassFromSchedule: (section: ScheduledClass) => void
   createSchedule: (name?: string) => Promise<void>
   deleteSchedule: (id: string) => Promise<void>
+  /** Troca os cursos extras de onde a agenda aberta puxa turmas */
+  setScheduleExtraCourses: (courseIds: string[]) => Promise<void>
 }
 
 export const ScheduleContext = createContext<ScheduleContextData>(
@@ -70,7 +80,7 @@ export const ScheduleContext = createContext<ScheduleContextData>(
 
 export function ScheduleProvider({ children }: { children: React.ReactNode }) {
   const { courses, selectedCourse, selectedCurriculum } = useCourse()
-  const { currentYear, currentSemester } = useClass()
+  const { currentYear, currentSemester, setExtraCourseIds } = useClass()
 
   const [allSchedules, setAllSchedules] = useState<Schedule[]>([])
   const [currentSchedule, setCurrentSchedule] = useState<Schedule | null>(null)
@@ -169,6 +179,8 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
       createdAt: Date.now(),
       updatedAt: Date.now(),
       classes: [],
+      schemaVersion: SCHEDULE_SCHEMA_VERSION,
+      extraCourseIds: [],
     }
 
     await saveSchedule(newSchedule)
@@ -196,11 +208,40 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
 
   const scheduleClasses = currentSchedule?.classes || []
 
-  const addClassToSchedule = (section: ClassSection) => {
-    const existingClassForSubject = scheduleClasses.find(
-      (c) => c.code === section.code,
+  const setScheduleExtraCourses = async (courseIds: string[]) => {
+    if (!currentSchedule) return
+    const unique = [...new Set(courseIds)].filter(
+      (id) => id && id !== selectedCourse?.id,
     )
-    const otherClasses = scheduleClasses.filter((c) => c.code !== section.code)
+    const updatedSchedule = {
+      ...currentSchedule,
+      extraCourseIds: unique,
+      updatedAt: Date.now(),
+    }
+    setAllSchedules((prev) =>
+      prev.map((s) => (s.id === updatedSchedule.id ? updatedSchedule : s)),
+    )
+    setCurrentSchedule(updatedSchedule)
+    await saveSchedule(updatedSchedule)
+  }
+
+  // A agenda aberta diz de quais cursos extras vêm turmas
+  const currentExtraCourseIds = currentSchedule?.extraCourseIds
+  useEffect(() => {
+    setExtraCourseIds(currentExtraCourseIds ?? [])
+  }, [currentExtraCourseIds, setExtraCourseIds])
+
+  const addClassToSchedule = (section: ClassSection) => {
+    // Uma turma por disciplina da grade: um equivalente toma o lugar da
+    // disciplina que ele cumpre, e vice-versa
+    const countsAs = selectedCurriculum
+      ? classifySubject(section.code, selectedCurriculum)
+      : undefined
+    const slot = gradeSlotOf({ code: section.code, countsAs })
+    const existingClassForSubject = scheduleClasses.find(
+      (c) => gradeSlotOf(c) === slot,
+    )
+    const otherClasses = scheduleClasses.filter((c) => gradeSlotOf(c) !== slot)
 
     const conflicts = checkTimeConflict(section, otherClasses)
     if (conflicts.length > 0) {
@@ -224,7 +265,10 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
             Math.floor(Math.random() * DISCIPLINE_COLORS.length)
           ])
 
-    const newClasses = [...otherClasses, { ...section, color: newColor }]
+    const newClasses = [
+      ...otherClasses,
+      { ...section, color: newColor, ...(countsAs ? { countsAs } : {}) },
+    ]
     updateCurrentSchedule(newClasses)
   }
 
@@ -292,7 +336,32 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
         }),
       )
 
-      const savedSchedules = resolvedSchedules.filter(
+      // Formato 2 (turmas de outros cursos): cada turma ganha o que conta
+      // para o estudante. A versão original fica guardada antes.
+      const curriculumOf = (schedule: Schedule) =>
+        courses
+          .find((course) => course.slug === schedule.courseSlug)
+          ?.curriculumStructures.find(
+            (curriculum) => curriculum.slug === schedule.curriculumSlug,
+          )
+
+      const toMigrate = resolvedSchedules.filter(
+        (schedule) => needsMigration(schedule) && curriculumOf(schedule),
+      )
+      if (toMigrate.length > 0) {
+        await backupSchedulesOnce(toMigrate)
+      }
+
+      const migratedSchedules = await Promise.all(
+        resolvedSchedules.map(async (schedule) => {
+          if (!toMigrate.includes(schedule)) return schedule
+          const migrated = migrateSchedule(schedule, curriculumOf(schedule)!)
+          await saveSchedule(migrated)
+          return migrated
+        }),
+      )
+
+      const savedSchedules = migratedSchedules.filter(
         (s) =>
           s.courseSlug === selectedCourse.slug &&
           s.curriculumSlug === selectedCurriculum.slug,
@@ -320,6 +389,8 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
           createdAt: Date.now(),
           updatedAt: Date.now(),
           classes: [],
+          schemaVersion: SCHEDULE_SCHEMA_VERSION,
+          extraCourseIds: [],
         }
 
         await saveSchedule(defaultSchedule)
@@ -360,6 +431,7 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
     removeClassFromSchedule,
     createSchedule,
     deleteSchedule,
+    setScheduleExtraCourses,
   }
 
   return (

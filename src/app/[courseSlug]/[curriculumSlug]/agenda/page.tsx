@@ -1,7 +1,7 @@
 'use client'
 
 import { use, useEffect, useState } from 'react'
-import { SubjectsSidebar } from './components/subjects-sidebar'
+import { SubjectsSidebar, type SidebarTab } from './components/subjects-sidebar'
 import { useCourse } from '@/contexts/course'
 import { Calendar } from './components/calendar'
 import { useSchedule } from '@/contexts/schedule'
@@ -25,6 +25,14 @@ export default function SimulationPage({
   const { courseSlug, curriculumSlug } = use(params)
 
   const [tourStep, setTourStep] = useState<number>(-1)
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>('own')
+
+  // Cada passo do tutorial abre a aba da lista em que o alvo aparece
+  const goToStep = (index: number) => {
+    setTourStep(index)
+    const tab = TOUR_STEPS[index]?.sidebarTab
+    if (tab) setSidebarTab(tab)
+  }
 
   const { handleSelectCurriculum, selectedCourse, selectedCurriculum } =
     useCourse()
@@ -49,7 +57,7 @@ export default function SimulationPage({
   ])
 
   const startTutorial = () => {
-    setTourStep(0)
+    goToStep(0)
     setTutorialShown()
     setWasTutorialShown(true)
 
@@ -67,11 +75,11 @@ export default function SimulationPage({
   }
 
   const handleTourNext = () => {
-    if (tourStep < TOUR_STEPS.length - 1) setTourStep((p) => p + 1)
+    if (tourStep < TOUR_STEPS.length - 1) goToStep(tourStep + 1)
   }
 
   const handleTourPrev = () => {
-    if (tourStep > 0) setTourStep((p) => p - 1)
+    if (tourStep > 0) goToStep(tourStep - 1)
   }
 
   return (
@@ -95,6 +103,11 @@ export default function SimulationPage({
             }
             startTutorial={startTutorial}
             wasTutorialShown={wasTutorialShown}
+            tab={sidebarTab}
+            onTabChange={setSidebarTab}
+            tourLayout={
+              tourStep >= 0 ? TOUR_STEPS[tourStep]?.layoutAction : undefined
+            }
           />
           <div className="h-full min-w-0 flex-1 pb-18 md:p-4 md:pl-0">
             <Calendar ref={elementRef} />

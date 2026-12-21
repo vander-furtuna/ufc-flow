@@ -25,14 +25,16 @@ function TourFloy({ isFirst, isLast }: { isFirst: boolean; isLast: boolean }) {
   return <Floy state={state} size={64} decorative />
 }
 
-type MobileLayoutMode = 'balanced' | 'calendar-focus' | 'sidebar-focus'
+export type MobileLayoutMode = 'balanced' | 'calendar-focus' | 'sidebar-focus'
 
-type TourStep = {
+export type TourStep = {
   targetId: string
   title: string
   content: string
   position: 'top' | 'bottom' | 'left' | 'right' | 'center'
   layoutAction?: MobileLayoutMode
+  // Aba da lista que precisa estar aberta para o passo aparecer
+  sidebarTab?: 'own' | 'others'
 }
 
 type TutorialOverlayProps = {
@@ -51,34 +53,55 @@ export const TOUR_STEPS: TourStep[] = [
     position: 'center',
   },
   {
+    targetId: 'tour-course-header',
+    title: 'Seu Curso e Semestre',
+    content:
+      'Aqui estão o seu curso e a grade usada. Toque no semestre para ver as turmas de outro período, e no botão ao lado para atualizar as turmas. Quando a agenda usa outros cursos, aparece quantos são.',
+    position: 'right',
+    layoutAction: 'sidebar-focus',
+    sidebarTab: 'own',
+  },
+  {
     targetId: 'tour-subject-list',
     title: 'Lista de Disciplinas',
     content:
-      'Aqui estão todas as cadeiras do seu curso. As disciplinas estão organizadas por semestre e você pode usar a busca para encontrar qualquer uma rapidamente.',
+      'Na aba Seu curso estão todas as cadeiras do seu curso, organizadas por semestre. Use a busca para encontrar qualquer uma rapidamente.',
     position: 'right',
     layoutAction: 'sidebar-focus',
-  },
-  {
-    targetId: 'tour-subject-check',
-    title: 'Marcar como Concluída',
-    content:
-      'Já cursou esta disciplina? Clique no marcador para marcá-la como concluída. O sistema liberará automaticamente os pré-requisitos das próximas disciplinas.',
-    position: 'right',
-    layoutAction: 'sidebar-focus',
+    sidebarTab: 'own',
   },
   {
     targetId: 'tour-subject-card',
-    title: 'Adicionar à Agenda',
+    title: 'Abrir a Disciplina',
     content:
-      'Clique no cartão da disciplina para ver as turmas e horários disponíveis. No diálogo que abrir, você poderá escolher a turma que melhor se encaixa na sua semana.',
+      'Clique em qualquer parte do cartão para abrir a disciplina. Lá estão as turmas do seu curso, as de outros cursos e as de equivalentes. Se você já cursou, ligue Já concluída para liberar os pré-requisitos das próximas.',
     position: 'right',
     layoutAction: 'sidebar-focus',
+    sidebarTab: 'own',
+  },
+  {
+    targetId: 'tour-sidebar-tabs',
+    title: 'Disciplinas de Outros Cursos',
+    content:
+      'Na aba Outros cursos você vê as turmas de outros cursos da UFC. Elas podem contar como optativa livre ou como uma disciplina equivalente da sua grade.',
+    position: 'right',
+    layoutAction: 'sidebar-focus',
+    sidebarTab: 'others',
+  },
+  {
+    targetId: 'tour-other-courses',
+    title: 'Escolha os Cursos',
+    content:
+      'Toque em + Curso para trazer até 3 cursos. Cada disciplina mostra um selo: Da sua grade, Equivale a uma disciplina sua ou Optativa livre. Confira as vagas no SIGAA antes de se matricular.',
+    position: 'right',
+    layoutAction: 'sidebar-focus',
+    sidebarTab: 'others',
   },
   {
     targetId: 'tour-calendar',
     title: 'Seu Calendário',
     content:
-      'Visualize sua semana aqui. As turmas selecionadas aparecerão nestes blocos. Cores diferentes ajudam a organizar.',
+      'Visualize sua semana aqui. As turmas selecionadas aparecem nestes blocos, e as de outros cursos trazem a sigla do curso que as oferece.',
     position: 'left',
     layoutAction: 'calendar-focus',
   },
@@ -163,6 +186,14 @@ export function TutorialOverlay({
     }
 
     measure()
+    // A aba e a gaveta do celular podem mudar junto com o passo: mede de
+    // novo depois da animação e quando a janela muda de tamanho
+    const timer = window.setTimeout(measure, 350)
+    window.addEventListener('resize', measure)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('resize', measure)
+    }
   }, [step])
 
   if (!targetRect) return null

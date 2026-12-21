@@ -1,64 +1,55 @@
 'use client'
 
+import SelectSemesterDialog from '@/components/dialogs/select-semester-dialog'
 import { useClass } from '@/contexts/class'
-import { selectableTerms } from '@/utils/academic-term'
-import { useMemo } from 'react'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { cn } from '@/lib/utils'
+import { ArrowsClockwiseIcon, CaretUpDownIcon } from '@phosphor-icons/react'
 
+/**
+ * Seletor de semestre igual ao da barra lateral da disciplina na grade:
+ * abre o diálogo de semestre e tem o botão de atualizar as turmas ao lado.
+ */
 export function SemesterSelector() {
   const {
     currentYear,
     currentSemester,
-    changeYear,
-    changeSemester,
     isClassLoading,
+    handleRefreshSubjectInformations,
   } = useClass()
 
-  // Até o semestre seguinte ao corrente (que já tem as disciplinas)
-  const semesterOptions = useMemo(
-    () =>
-      selectableTerms().map(({ year, semester }) => ({
-        value: `${year}-${semester}`,
-        label: `${year}.${semester}`,
-      })),
-    [],
-  )
-
-  const handleSemesterChange = (value: string) => {
-    const [yearStr, semesterStr] = value.split('-')
-    const year = parseInt(yearStr)
-    const semester = parseInt(semesterStr)
-    changeYear(year)
-    changeSemester(semester)
-  }
-
   return (
-    <div className="flex w-full shrink-0 flex-col gap-1">
-      <span className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
-        Semestre Letivo
-      </span>
-      <Select
-        value={`${currentYear ?? 2026}-${currentSemester ?? 2}`}
-        onValueChange={handleSemesterChange}
-        disabled={isClassLoading}
+    <div className="flex items-stretch gap-0.5" id="tour-semester-selector">
+      <SelectSemesterDialog
+        // Remonta quando o semestre muda para o diálogo abrir no valor atual
+        key={`${currentYear}-${currentSemester}`}
+        currentSemester={currentSemester ?? undefined}
+        currentYear={currentYear ?? undefined}
       >
-        <SelectTrigger className="bg-accent/40 border-border/70 h-9 w-full text-xs">
-          <SelectValue placeholder="Selecione o semestre" />
-        </SelectTrigger>
-        <SelectContent className="z-900">
-          {semesterOptions.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
-              {opt.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <button
+          className="bg-accent/50 border-border/50 hover:bg-accent/80 flex items-center gap-1 rounded-l-full border py-1 pr-1.5 pl-2.5 transition-colors disabled:opacity-70"
+          disabled={isClassLoading}
+          aria-label="Alterar semestre letivo"
+        >
+          <span className="text-sm leading-tight font-medium">{`${currentYear}.${currentSemester}`}</span>
+
+          <CaretUpDownIcon
+            weight="bold"
+            className="text-foreground/70 size-3.5"
+          />
+        </button>
+      </SelectSemesterDialog>
+
+      <button
+        className="bg-accent/50 border-border/50 hover:bg-accent/80 flex items-center gap-1 rounded-r-full border py-1 pr-2 pl-1.5 disabled:opacity-70"
+        disabled={isClassLoading}
+        onClick={handleRefreshSubjectInformations}
+        aria-label="Atualizar turmas"
+      >
+        <ArrowsClockwiseIcon
+          weight="bold"
+          className={cn('size-4', isClassLoading && 'animate-spin')}
+        />
+      </button>
     </div>
   )
 }
