@@ -8,6 +8,8 @@ import type { Schedule } from '@/types/schedule'
 import { COURSES_DATA } from '../data/courses.ts'
 import {
   classifySubject,
+  courseAbbreviation,
+  findSubjectInCourses,
   gradeSlotOf,
   mergeCourseClassGroups,
   migrateSchedule,
@@ -220,5 +222,39 @@ describe('migrateSchedule', () => {
     assert.equal(needsMigration(legacy), true)
     assert.equal(needsMigration(migrated), false)
     assert.equal(migrateSchedule(migrated, ec), migrated)
+  })
+})
+
+describe('findSubjectInCourses', () => {
+  it('acha a disciplina de outro curso e a EC dela', () => {
+    const found = findSubjectInCourses('EEL0072', COURSES_DATA, {
+      course: computacao,
+      curriculum: currentCurriculum(computacao),
+    })
+    assert.equal(found?.course.id, eletrica.id)
+    assert.equal(found?.subject.code, 'EEL0072')
+  })
+
+  it('prefere a EC aberta quando o código está nela', () => {
+    const found = findSubjectInCourses('SBL0057', COURSES_DATA, {
+      course: eletrica,
+      curriculum: currentCurriculum(eletrica),
+    })
+    assert.equal(found?.course.id, eletrica.id)
+  })
+
+  it('devolve null para um código desconhecido', () => {
+    assert.equal(findSubjectInCourses('XYZ9999', COURSES_DATA), null)
+  })
+})
+
+describe('courseAbbreviation', () => {
+  it('gera siglas para todos os cursos', () => {
+    assert.equal(courseAbbreviation('Engenharia Elétrica'), 'EE')
+    assert.equal(courseAbbreviation('Engenharia de Computação'), 'EC')
+    assert.equal(courseAbbreviation('Psicologia'), 'PSI')
+    for (const course of COURSES_DATA) {
+      assert.ok(courseAbbreviation(course.name).length >= 2, course.name)
+    }
   })
 })

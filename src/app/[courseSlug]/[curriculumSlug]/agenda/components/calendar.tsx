@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { SelectedSubjectDialog } from './selected-subject-dialog'
 import type { Subject } from '@/types/course'
+import { courseAbbreviation, findSubjectInCourses } from '@/utils/cross-course'
 
 const ROW_HEIGHT = 60
 const HEADER_HEIGHT = 40
@@ -70,8 +71,8 @@ type CalendarProps = ComponentProps<'div'>
 export function Calendar({ ref, ...props }: CalendarProps) {
   const isMobile = useMediaQuery('(max-width: 768px)')
   const { scheduleClasses, removeClassFromSchedule } = useSchedule()
-  const { getSubjectInformationByCode } = useClass()
-  const { selectedCurriculum } = useCourse()
+  const { getMergedSubjectInformationByCode } = useClass()
+  const { courses, selectedCourse, selectedCurriculum } = useCourse()
 
   const [exchangeSubject, setExchangeSubject] = useState<Subject | null>(null)
   const [isExchangeOpen, setIsExchangeOpen] = useState(false)
@@ -152,13 +153,31 @@ export function Calendar({ ref, ...props }: CalendarProps) {
                 const topPx = (startOffset / 60) * ROW_HEIGHT
                 const heightPx = (duration / 60) * ROW_HEIGHT
 
-                const info = getSubjectInformationByCode(slot.classInfo.code)
+                const info = getMergedSubjectInformationByCode(
+                  slot.classInfo.code,
+                )
                 const availableClasses = info?.classes || []
                 const hasMultipleClasses = availableClasses.length > 1
+                // Turma de outro curso: a sigla dele aparece no bloco
+                const offeringCourse =
+                  slot.classInfo.offeringCourseId &&
+                  slot.classInfo.offeringCourseId !== selectedCourse?.id
+                    ? courses.find(
+                        (course) =>
+                          course.id === slot.classInfo.offeringCourseId,
+                      )
+                    : undefined
                 const subjectObj =
-                  selectedCurriculum?.subjects.find(
-                    (s) => s.code === slot.classInfo.code,
-                  ) ||
+                  findSubjectInCourses(
+                    slot.classInfo.code,
+                    courses,
+                    selectedCourse && selectedCurriculum
+                      ? {
+                          course: selectedCourse,
+                          curriculum: selectedCurriculum,
+                        }
+                      : null,
+                  )?.subject ||
                   ({
                     id: slot.classInfo.code,
                     code: slot.classInfo.code,
@@ -200,6 +219,8 @@ export function Calendar({ ref, ...props }: CalendarProps) {
                         <div className="truncate text-[10px] text-inherit">
                           {slot.classInfo.code} • Turma{' '}
                           {slot.classInfo.sectionId}
+                          {offeringCourse &&
+                            ` • ${courseAbbreviation(offeringCourse.name)}`}
                         </div>
                       </div>
                     </DropdownMenuTrigger>

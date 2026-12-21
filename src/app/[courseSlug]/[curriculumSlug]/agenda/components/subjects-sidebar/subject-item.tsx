@@ -9,6 +9,7 @@ import type { Subject } from '@/types/course'
 import { capitalizeWords } from '@/utils/capitalize-words'
 import { checkPrerequisites } from '@/utils/check-prerequesites'
 import { getSubjectStyle } from '@/utils/get-subject-style'
+import { gradeSlotOf } from '@/utils/cross-course'
 import {
   CalendarBlankIcon,
   CheckIcon,
@@ -80,12 +81,14 @@ export function SubjectItem({
   } = useSchedule()
   const {
     getSubjectInformationByCode,
+    getMergedSubjectInformationByCode,
+    extraCourseIds,
     currentYear,
     currentSemester,
     isClassLoading,
     currentClassGroup,
   } = useClass()
-  const { selectedCurriculum } = useCourse()
+  const { selectedCourse, selectedCurriculum } = useCourse()
 
   const subjectColor = getSubjectStyle(colors, subject.nature, 180)
 
@@ -100,8 +103,9 @@ export function SubjectItem({
 
   const isCompleted = completedSubjects.includes(subject.code)
   const isLocked = missingPreRequisites.length > 0
+  // Um equivalente de outro curso também agenda esta disciplina
   const scheduledClass = scheduleClasses.find(
-    (scheduled) => scheduled.code === subject.code,
+    (scheduled) => gradeSlotOf(scheduled) === subject.code,
   )
 
   const isDataStale =
@@ -115,9 +119,18 @@ export function SubjectItem({
       ? getSubjectInformationByCode(subject.code)
       : null
 
-  const isScheduled = scheduleClasses.some(
-    (scheduledClass) => scheduledClass.code === subject.code,
-  )
+  const isScheduled = !!scheduledClass
+
+  // Turmas desta disciplina que só os cursos extras da agenda listam
+  const otherCourseClassCount =
+    !isDataStale && extraCourseIds.length > 0
+      ? (getMergedSubjectInformationByCode(subject.code)?.classes ?? []).filter(
+          (cls) =>
+            cls.offeringCourseId &&
+            cls.offeringCourseId !== selectedCourse?.id &&
+            !cls.offers?.some((offer) => offer.courseId === selectedCourse?.id),
+        ).length
+      : 0
 
   const globalFirstSubject = index === 0
 
@@ -245,8 +258,20 @@ export function SubjectItem({
           {isScheduled && (
             <div className="flex w-full items-center gap-1 text-xs text-inherit">
               <CalendarBlankIcon weight="bold" className="size-4" />
-              <span>Agendado</span>
+              <span>
+                Agendado
+                {scheduledClass && scheduledClass.code !== subject.code
+                  ? ` por equivalência (${scheduledClass.code})`
+                  : ''}
+              </span>
             </div>
+          )}
+          {!isScheduled && otherCourseClassCount > 0 && (
+            <span className="text-xs text-sky-700 dark:text-sky-300">
+              {otherCourseClassCount === 1
+                ? '+1 turma em outro curso'
+                : `+${otherCourseClassCount} turmas em outros cursos`}
+            </span>
           )}
         </div>
       </SelectedSubjectDialog>
@@ -260,7 +285,9 @@ export function SubjectItem({
           <button
             onClick={(e) => {
               e.stopPropagation()
-              const cls = scheduleClasses.find((p) => p.code === subject.code)
+              const cls = scheduleClasses.find(
+                (p) => gradeSlotOf(p) === subject.code,
+              )
               if (cls) removeClassFromSchedule(cls)
             }}
             className="ml-auto rounded-md bg-red-500/20 p-1 text-red-500 hover:underline"

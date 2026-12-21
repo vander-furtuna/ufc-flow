@@ -5,7 +5,7 @@ import type {
   StorageClass,
   SubjectGroup,
 } from '@/types/class'
-import type { CurriculumStructure } from '@/types/course'
+import type { Course, CurriculumStructure, Subject } from '@/types/course'
 import type { Schedule } from '@/types/schedule'
 
 // Regras da agenda com turmas de outros cursos. Nada aqui conhece um curso
@@ -135,4 +135,60 @@ export function migrateSchedule(
 
 export function needsMigration(schedule: Schedule): boolean {
   return (schedule.schemaVersion ?? 1) < SCHEDULE_SCHEMA_VERSION
+}
+
+/** EC vigente do curso, ou a primeira quando nenhuma está marcada */
+export function currentCurriculumOf(
+  course: Pick<Course, 'curriculumStructures'>,
+): CurriculumStructure | undefined {
+  return (
+    course.curriculumStructures.find((curriculum) => curriculum.isCurrent) ??
+    course.curriculumStructures[0]
+  )
+}
+
+export type SubjectLocation = {
+  subject: Subject
+  course: Course
+  curriculum: CurriculumStructure
+}
+
+/**
+ * Acha a disciplina pelo código: primeiro na EC aberta, depois na EC vigente
+ * de cada curso. Serve para mostrar nome, carga e pré-requisitos de uma
+ * disciplina de outro curso.
+ */
+export function findSubjectInCourses(
+  code: string,
+  courses: Course[],
+  preferred?: { course: Course; curriculum: CurriculumStructure } | null,
+): SubjectLocation | null {
+  if (preferred) {
+    const subject = preferred.curriculum.subjects.find((s) => s.code === code)
+    if (subject) return { subject, ...preferred }
+  }
+
+  for (const course of courses) {
+    const curriculum = currentCurriculumOf(course)
+    const subject = curriculum?.subjects.find((s) => s.code === code)
+    if (curriculum && subject) return { subject, course, curriculum }
+  }
+
+  return null
+}
+
+const MINOR_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'em'])
+
+/**
+ * Sigla curta do curso para os selos: iniciais das palavras ("Engenharia
+ * Elétrica" vira "EE"), ou as três primeiras letras de um nome de uma
+ * palavra ("Psicologia" vira "PSI").
+ */
+export function courseAbbreviation(name: string): string {
+  const words = name
+    .split(/\s+/)
+    .filter((word) => word && !MINOR_WORDS.has(word.toLowerCase()))
+
+  if (words.length === 1) return words[0]!.slice(0, 3).toUpperCase()
+  return words.map((word) => word[0]!.toUpperCase()).join('')
 }
