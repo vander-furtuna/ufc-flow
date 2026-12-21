@@ -1,4 +1,8 @@
-import { classifySubject, gradeSlotOf } from '@ufc-flow/academic-core'
+import {
+  classifySubject,
+  gradeSlotOf,
+  type GradeRules,
+} from '@ufc-flow/academic-core'
 import { SCHEDULE_MAX_EXTRA_COURSES } from '@ufc-flow/contracts'
 
 import {
@@ -262,6 +266,8 @@ type ScheduleContextData = {
   schedules: Schedule[]
   isScheduleLoading: boolean
   scheduleClasses: ScheduledClass[]
+  // Disciplinas e equivalências da EC aberta, para saber o que cada turma conta
+  gradeRules: GradeRules
   sync: ScheduleSyncState
   selectSchedule: (schedule: Schedule) => void
   toggleCompletedSubject: (subjectCode: string) => void
@@ -704,6 +710,7 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
     completedSubjects,
     isScheduleLoading,
     scheduleClasses,
+    gradeRules,
     sync: { mode, ...sync },
     selectSchedule,
     toggleCompletedSubject,

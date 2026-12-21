@@ -2,6 +2,10 @@
 
 import { useCourse } from '@/contexts/course'
 import { useSchedule } from '@/contexts/schedule'
+import {
+  courseAbbreviation,
+  findSubjectInCourses,
+} from '@/lib/planning/extra-courses'
 import { cn } from '@/lib/utils'
 import type { ScheduledClassColor } from '@/types/class'
 import { titleCase } from '@/utils/title-case'
@@ -26,14 +30,19 @@ const DOT_COLORS: Record<ScheduledClassColor, string> = {
 // já está na agenda, com o aviso de turma alterada ou fora do SIGAA
 export function ScheduleSummary({ className }: { className?: string }) {
   const { scheduleClasses } = useSchedule()
-  const { selectedCurriculum } = useCourse()
+  const { courses, selectedCourse, selectedCurriculum } = useCourse()
   if (scheduleClasses.length === 0) return null
 
   const hours = scheduleClasses.reduce(
     (sum, cls) =>
       sum +
-      (selectedCurriculum?.subjects.find((subject) => subject.code === cls.code)
-        ?.duration ?? 0),
+      (findSubjectInCourses(
+        cls.code,
+        courses,
+        selectedCourse && selectedCurriculum
+          ? { course: selectedCourse, curriculum: selectedCurriculum }
+          : null,
+      )?.subject.duration ?? 0),
     0,
   )
   const count = scheduleClasses.length
@@ -53,6 +62,9 @@ export function ScheduleSummary({ className }: { className?: string }) {
       <ul className="flex flex-col gap-2">
         {scheduleClasses.map((cls) => {
           const flagged = cls.removed || cls.changed
+          const otherCourse =
+            cls.offeringCourseId !== selectedCourse?.id &&
+            courses.find((course) => course.id === cls.offeringCourseId)
           return (
             <li
               key={cls.id}
@@ -80,6 +92,7 @@ export function ScheduleSummary({ className }: { className?: string }) {
               ) : (
                 <span className="text-xs text-muted-foreground">
                   T{cls.sectionId}
+                  {otherCourse && ` · ${courseAbbreviation(otherCourse.name)}`}
                 </span>
               )}
             </li>

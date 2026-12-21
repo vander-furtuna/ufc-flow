@@ -2,10 +2,12 @@ import { gradeSlotOf } from '@ufc-flow/academic-core'
 import { describe, expect, it } from 'vitest'
 
 import type { ClassSection, StorageClass } from '@/types/class'
-import type { Subject } from '@/types/course'
+import type { Course, Subject } from '@/types/course'
 import type { Schedule } from '@/types/schedule'
 
 import {
+  courseAbbreviation,
+  findSubjectInCourses,
   gradeRulesOf,
   mergeCourseClassGroups,
   migrateSchedule,
@@ -145,5 +147,38 @@ describe('migrateSchedule', () => {
     expect(needsMigration(legacy)).toBe(true)
     expect(needsMigration(migrated)).toBe(false)
     expect(migrateSchedule(migrated, curriculum)).toBe(migrated)
+  })
+})
+
+describe('findSubjectInCourses', () => {
+  const place = (id: string, codes: string[], isCurrent = true) => ({
+    id,
+    curriculumStructures: [
+      { isCurrent, subjects: codes.map((code) => subject(code)) },
+    ],
+  })
+  const courses = [
+    place('ec', ['SBL0057']),
+    place('ee', ['SBL0057', 'EEL0072'], false),
+  ] as unknown as Course[]
+
+  it('prefere a EC aberta e acha a disciplina de outro curso', () => {
+    const preferred = {
+      course: courses[1]!,
+      curriculum: courses[1]!.curriculumStructures[0]!,
+    }
+    expect(findSubjectInCourses('SBL0057', courses, preferred)?.course.id).toBe(
+      'ee',
+    )
+    expect(findSubjectInCourses('SBL0057', courses)?.course.id).toBe('ec')
+    expect(findSubjectInCourses('EEL0072', courses)?.course.id).toBe('ee')
+    expect(findSubjectInCourses('XYZ9999', courses)).toBeNull()
+  })
+})
+
+describe('courseAbbreviation', () => {
+  it('usa as iniciais, ou três letras em nome de uma palavra', () => {
+    expect(courseAbbreviation('Engenharia de Computação')).toBe('EC')
+    expect(courseAbbreviation('Psicologia')).toBe('PSI')
   })
 })

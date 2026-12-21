@@ -251,6 +251,12 @@ A `main` foi apagada no remoto (D20). As branches já mescladas ficam por enquan
   - Agendas locais no formato 2, com cópia da versão original; turmas dos cursos extras juntas às do curso, no modo local e na conta.
   - A equivalente troca de lugar com a disciplina da grade; `setScheduleExtraCourses` grava os cursos extras nos dois modos.
   - A importação leva os cursos extras e procura as turmas nas listas deles.
+- **Outros cursos na agenda — telas** (branch `feature/agenda-outros-cursos-telas`, D107):
+  - Barra lateral com as abas Seu curso e Outros cursos; os avisos ficam nas duas, e "Na agenda", só em Seu curso.
+  - Em Outros cursos, até 3 cursos extras, com o selo do que cada disciplina conta (da grade, equivalente, equivalente junto de outra, optativa livre).
+  - Diálogo da disciplina com as turmas do curso, de outros cursos e das equivalentes, e "Já concluída" no lugar do marcador do card; o card inteiro abre o diálogo.
+  - Calendário ocupa a altura toda em telas altas e marca a meia hora; o tutorial explica as abas.
+  - O cabeçalho ainda é o antigo: o compacto espera o desenho no Figma.
 - **Modelagem v2 fechada** ([modelagem.md](modelagem.md)), com 97 decisões (D1–D97) e 11 lacunas resolvidas (L1–L11).
 - **39 telas desenhadas** para desktop, mobile e extensão ([telas.md](telas.md)).
 

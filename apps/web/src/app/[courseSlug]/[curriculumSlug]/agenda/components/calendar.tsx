@@ -23,11 +23,16 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { SelectedSubjectDialog } from './selected-subject-dialog'
 import type { Subject } from '@/types/course'
+import {
+  courseAbbreviation,
+  findSubjectInCourses,
+} from '@/lib/planning/extra-courses'
 import { cn } from '@/lib/utils'
 import { titleCase } from '@/utils/title-case'
 
-// Medidas do mockup Agenda-Notificacoes
-const ROW_HEIGHT = 56
+// Medidas do mockup Agenda-Notificacoes. A altura de cada hora é a mínima: em
+// telas altas as linhas crescem até ocupar tudo, e os cards acompanham
+const MIN_ROW_HEIGHT = 56
 const HEADER_HEIGHT = 44
 const startHour = 7
 const endHour = 22
@@ -39,6 +44,9 @@ const hourSlots = Array.from(
   { length: endHour - startHour + 1 },
   (_, i) => i + startHour,
 )
+const TOTAL_MINUTES = hourSlots.length * 60
+// Espaço entre cards seguidos, para não encostarem
+const CARD_GAP_PX = 2
 
 // Fundo -100 e texto -900, como no mockup
 const cardContainerVariants = cva(
@@ -93,8 +101,8 @@ type CalendarProps = ComponentProps<'div'>
 export function Calendar({ ref, ...props }: CalendarProps) {
   const isMobile = useMediaQuery('(max-width: 768px)')
   const { scheduleClasses, removeClassFromSchedule } = useSchedule()
-  const { getSubjectInformationByCode } = useClass()
-  const { selectedCurriculum } = useCourse()
+  const { getMergedSubjectInformationByCode } = useClass()
+  const { courses, selectedCourse, selectedCurriculum } = useCourse()
 
   const [exchangeSubject, setExchangeSubject] = useState<Subject | null>(null)
   const [isExchangeOpen, setIsExchangeOpen] = useState(false)
@@ -114,7 +122,7 @@ export function Calendar({ ref, ...props }: CalendarProps) {
         ref={ref as React.RefObject<HTMLDivElement>}
         style={{
           gridTemplateColumns: `${isMobile ? '36px' : '60px'} repeat(5, minmax(${isMobile ? 60 : 160}px, 1fr))`,
-          gridTemplateRows: `${HEADER_HEIGHT}px repeat(${hourSlots.length}, ${ROW_HEIGHT}px)`,
+          gridTemplateRows: `${HEADER_HEIGHT}px repeat(${hourSlots.length}, minmax(${MIN_ROW_HEIGHT}px, 1fr))`,
         }}
       >
         <div className="sticky top-0 left-0 z-40 flex h-full items-center justify-center border-r border-b bg-muted/80 backdrop-blur-lg">
@@ -140,13 +148,24 @@ export function Calendar({ ref, ...props }: CalendarProps) {
               style={{ gridRow: rowIdx + 2, gridColumn: 1 }}
             >
               {isMobile ? `${h}h` : `${h}:00`}
+              {/* Traço da meia hora (ex.: 13h30) */}
+              <span
+                aria-hidden
+                className="absolute top-1/2 right-0 h-px w-1.5 bg-foreground/25 md:w-2.5"
+              />
             </div>
             {days.map((_, colIdx) => (
               <div
                 key={`cell-${rowIdx}-${colIdx}`}
-                className="border-r border-b border-border/60 bg-background last:border-r-0"
+                className="relative border-r border-b border-border/60 bg-background last:border-r-0"
                 style={{ gridRow: rowIdx + 2, gridColumn: colIdx + 2 }}
-              />
+              >
+                {/* Linha fraca da meia hora, onde começam as aulas da tarde */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-border/40"
+                />
+              </div>
             ))}
           </Fragment>
         ))}
@@ -173,16 +192,34 @@ export function Calendar({ ref, ...props }: CalendarProps) {
                 const startOffset = startMinutes - startHour * 60
                 const duration = endMinutes - startMinutes
 
-                const topPx = (startOffset / 60) * ROW_HEIGHT
-                const heightPx = (duration / 60) * ROW_HEIGHT
+                const topPercent = (startOffset / TOTAL_MINUTES) * 100
+                const heightPercent = (duration / TOTAL_MINUTES) * 100
 
-                const info = getSubjectInformationByCode(slot.classInfo.code)
+                const info = getMergedSubjectInformationByCode(
+                  slot.classInfo.code,
+                )
                 const availableClasses = info?.classes || []
                 const hasMultipleClasses = availableClasses.length > 1
+                // Turma de outro curso: a sigla dele aparece no bloco
+                const offeringCourse =
+                  slot.classInfo.offeringCourseId &&
+                  slot.classInfo.offeringCourseId !== selectedCourse?.id
+                    ? courses.find(
+                        (course) =>
+                          course.id === slot.classInfo.offeringCourseId,
+                      )
+                    : undefined
                 const subjectObj =
-                  selectedCurriculum?.subjects.find(
-                    (s) => s.code === slot.classInfo.code,
-                  ) ||
+                  findSubjectInCourses(
+                    slot.classInfo.code,
+                    courses,
+                    selectedCourse && selectedCurriculum
+                      ? {
+                          course: selectedCourse,
+                          curriculum: selectedCurriculum,
+                        }
+                      : null,
+                  )?.subject ||
                   ({
                     id: slot.classInfo.code,
                     code: slot.classInfo.code,
@@ -218,8 +255,8 @@ export function Calendar({ ref, ...props }: CalendarProps) {
                             'border-2 border-dashed border-amber-500 dark:border-amber-400',
                         )}
                         style={{
-                          top: `${topPx}px`,
-                          height: `${heightPx}px`,
+                          top: `calc(${topPercent}% + ${CARD_GAP_PX / 2}px)`,
+                          height: `calc(${heightPercent}% - ${CARD_GAP_PX}px)`,
                         }}
                       >
                         <div
@@ -238,6 +275,8 @@ export function Calendar({ ref, ...props }: CalendarProps) {
                               : slot.classInfo.changed
                                 ? ' · novo horário'
                                 : ` · T${slot.classInfo.sectionId}`)}
+                          {offeringCourse &&
+                            ` · ${courseAbbreviation(offeringCourse.name)}`}
                         </div>
                       </div>
                     </DropdownMenuTrigger>
