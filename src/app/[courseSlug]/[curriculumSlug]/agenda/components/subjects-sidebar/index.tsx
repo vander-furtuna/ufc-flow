@@ -1,6 +1,5 @@
 'use client'
 
-import { useCourse } from '@/contexts/course'
 import { useClass } from '@/contexts/class'
 import { useSchedule } from '@/contexts/schedule'
 import { CaretUpIcon, QuestionIcon } from '@phosphor-icons/react'
@@ -11,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { ModeToggle } from '@/components/theme-toggle'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { SubjectsSearchBar } from './subjects-search-bar'
-import { SemesterSelector } from './semester-selector'
+import { CourseHeader } from './course-header'
 import { ScheduleControls } from './schedule-controls'
 import { SubjectsList } from './subjects-list'
 import { OtherCoursesPanel } from './other-courses-panel'
@@ -73,7 +72,6 @@ export function SubjectsSidebar({
   const isMobile = useMediaQuery('(max-width: 768px)')
   const [isMobileMenuExpanded, setIsMobileMenuExpanded] = useState(false)
 
-  const { selectedCourse } = useCourse()
   const { isClassLoading } = useClass()
   const { currentSchedule } = useSchedule()
   const [tab, setTab] = useState<SidebarTab>('own')
@@ -115,10 +113,7 @@ export function SubjectsSidebar({
               </div>
             </div>
           )}
-          <h2 className="text-foreground/90 font-clash text-3xl font-semibold">
-            {selectedCourse?.name}
-          </h2>
-          <SemesterSelector />
+          <CourseHeader isMobile onShowExtras={() => setTab('others')} />
           {tabs}
           {tab === 'own' ? <SubjectsList showLine /> : <OtherCoursesPanel />}
           <SubjectsSearchBar className="fixed" />
@@ -153,15 +148,13 @@ export function SubjectsSidebar({
           <ModeToggle />
         </div>
       </header>
-      <div className="border-border/50 mt-8 flex w-full flex-col gap-3 border-b pb-3">
-        <h2 className="text-foreground/90 font-clash text-3xl font-semibold">
-          {selectedCourse?.name}
-        </h2>
-        <SemesterSelector />
+      <div className="border-border/50 mt-6 flex w-full flex-col gap-3 border-b pb-3">
+        <CourseHeader onShowExtras={() => setTab('others')} />
 
         <div className="flex w-full flex-col gap-2">
           <ScheduleControls onDownloadSchedule={onDownloadSchedule} />
         </div>
+        {tabs}
       </div>
       <div className="no-scrollbar relative flex h-full flex-col gap-4 pb-20 md:overflow-y-auto">
         {isClassLoading && (
@@ -174,7 +167,6 @@ export function SubjectsSidebar({
             </div>
           </div>
         )}
-        <div className="pt-3">{tabs}</div>
         {tab === 'own' ? <SubjectsList /> : <OtherCoursesPanel />}
       </div>
       <SubjectsSearchBar />

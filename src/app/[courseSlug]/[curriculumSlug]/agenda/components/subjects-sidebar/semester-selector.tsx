@@ -39,26 +39,24 @@ export function SemesterSelector() {
   }
 
   return (
-    <div className="flex w-full shrink-0 flex-col gap-1">
-      <span className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
-        Semestre Letivo
-      </span>
-      <Select
-        value={`${currentYear ?? 2026}-${currentSemester ?? 2}`}
-        onValueChange={handleSemesterChange}
-        disabled={isClassLoading}
+    <Select
+      value={`${currentYear ?? 2026}-${currentSemester ?? 2}`}
+      onValueChange={handleSemesterChange}
+      disabled={isClassLoading}
+    >
+      <SelectTrigger
+        aria-label="Semestre letivo"
+        className="bg-accent/70 border-border/70 hover:bg-accent text-foreground h-7 w-fit gap-1 rounded-full px-2.5 py-0 text-xs font-medium shadow-none transition-colors"
       >
-        <SelectTrigger className="bg-accent/40 border-border/70 h-9 w-full text-xs">
-          <SelectValue placeholder="Selecione o semestre" />
-        </SelectTrigger>
-        <SelectContent className="z-900">
-          {semesterOptions.map((opt) => (
-            <SelectItem key={opt.value} value={opt.value}>
-              {opt.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+        <SelectValue placeholder="Semestre" />
+      </SelectTrigger>
+      <SelectContent className="z-900">
+        {semesterOptions.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value}>
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   )
 }
