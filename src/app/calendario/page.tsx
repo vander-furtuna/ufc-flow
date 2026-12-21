@@ -1,6 +1,7 @@
 'use client'
 
 import { Logo } from '@/components/logo'
+import { cn } from '@/lib/utils'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { CalendarBlankIcon, ListIcon } from '@phosphor-icons/react'
@@ -193,7 +194,13 @@ export default function AcademicCalendarPage() {
 
         {view === 'list' ? (
           <>
-            <div className="flex shrink-0 items-center gap-4 py-3">
+            {/* Sem calendário carregado, não há o que filtrar */}
+            <div
+              className={cn(
+                'flex shrink-0 items-center gap-4 py-3',
+                !isLoading && agenda.length === 0 && 'hidden',
+              )}
+            >
               <CalendarFilterChips
                 value={filter}
                 onValueChange={setFilter}
@@ -220,6 +227,7 @@ export default function AcademicCalendarPage() {
                   isFiltered={isFiltered}
                   emptyTitle={emptyTitle}
                   onClearFilters={clearFilters}
+                  onRetry={refetchCalendar}
                   notice={
                     isDesktop ? null : (
                       <div className="shrink-0 pb-2">{notice}</div>

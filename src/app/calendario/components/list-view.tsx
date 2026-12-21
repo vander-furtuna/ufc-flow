@@ -1,6 +1,8 @@
 'use client'
 
-import { Floy, FloyCard, FloyCardAction } from '@/components/floy'
+import { FloyCardAction, FloyMini } from '@/components/floy'
+import { NoResultCard } from '@/components/no-result-card'
+import { cn } from '@/lib/utils'
 import { useEffect, useRef, type ReactNode } from 'react'
 import {
   daysUntil,
@@ -97,7 +99,7 @@ function TodayMarker({ next }: TodayMarkerProps) {
       }
     >
       <div className="flex items-center gap-2.5">
-        <Floy state="ocioso" size={28} decorative />
+        <FloyMini state="ocioso" size={32} />
         <p className="text-sm text-slate-700 dark:text-slate-300">{message}</p>
       </div>
     </AgendaRow>
@@ -154,6 +156,8 @@ type ListViewProps = {
   /** Mensagem do Floy quando a busca ou o filtro não acham nada. */
   emptyTitle: string
   onClearFilters: () => void
+  /** Busca o calendário de novo quando o ano não carregou. */
+  onRetry: () => void
   /** Aviso do Floy no topo da lista (no celular). */
   notice?: ReactNode
 }
@@ -169,10 +173,12 @@ export function ListView({
   isFiltered,
   emptyTitle,
   onClearFilters,
+  onRetry,
   notice,
 }: ListViewProps) {
   const hasScrolledRef = useRef(false)
   const hasData = allMonths.length > 0
+  const isEmpty = !(isLoading && !hasData) && months.length === 0
 
   // Ao abrir (ou trocar de ano), começa em hoje
   useEffect(() => {
@@ -199,13 +205,16 @@ export function ListView({
           role="status"
           className="flex shrink-0 items-center gap-2.5 py-2 text-sm text-slate-700 dark:text-slate-300"
         >
-          <Floy state="pensando" size={28} decorative />
+          <FloyMini state="pensando" size={32} />
           Buscando o calendário no site da UFC…
         </p>
       )}
       <div
         data-agenda-scroll
-        className="md:calendar-scrollbar relative min-h-0 w-full flex-1 overflow-y-auto pb-32 md:pr-2"
+        className={cn(
+          'md:calendar-scrollbar relative min-h-0 w-full flex-1 overflow-y-auto md:pr-2',
+          isEmpty ? 'flex items-center justify-center pb-24' : 'pb-32',
+        )}
       >
         {isLoading && !hasData ? (
           <ListSkeleton />
@@ -259,33 +268,36 @@ export function ListView({
             )
           })
         ) : hasData ? (
-          <FloyCard
-            state="ops"
-            floySize={56}
+          <NoResultCard
             title={emptyTitle}
-            className="mt-4 shadow-none"
-            actions={
+            description={`Procurei em ${year} inteiro. Tente outra palavra ou tire o filtro.`}
+            action={
               <FloyCardAction onClick={onClearFilters}>
                 Limpar filtros
               </FloyCardAction>
             }
-          >
-            Procurei em {year} inteiro. Tente outra palavra ou tire o filtro.
-          </FloyCard>
+          />
         ) : (
-          <div className="w-full p-8 text-center">
-            <Floy
-              state="dormindo"
-              size={88}
-              decorative
-              className="mx-auto mb-3"
-            />
-            <p className="text-muted-foreground text-sm">
-              {isError
-                ? `O calendário de ${year} ainda não está disponível no site da UFC.`
-                : 'Nenhum evento encontrado.'}
-            </p>
-          </div>
+          <NoResultCard
+            state="dormindo"
+            title={
+              isError
+                ? `O calendário de ${year} ainda não está disponível`
+                : 'Nenhum evento encontrado'
+            }
+            description={
+              isError
+                ? 'A UFC ainda não publicou este ano no site, ou o site está fora do ar.'
+                : undefined
+            }
+            action={
+              isError && (
+                <FloyCardAction onClick={onRetry}>
+                  Tentar de novo
+                </FloyCardAction>
+              )
+            }
+          />
         )}
       </div>
     </div>

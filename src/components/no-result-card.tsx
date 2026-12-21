@@ -1,10 +1,42 @@
-import { Floy } from '@/components/floy'
+import type { ReactNode } from 'react'
+import { Floy, type FloyProps } from '@/components/floy'
+import { cn } from '@/lib/utils'
 
-export function NoResultCard() {
+type NoResultCardProps = {
+  title?: string
+  /** Texto de apoio abaixo do título. */
+  description?: ReactNode
+  /** Botão com a saída, como "Limpar filtros". */
+  action?: ReactNode
+  state?: FloyProps['state']
+  className?: string
+}
+
+/** Estado vazio com o Floy no centro, usado nas buscas sem resultado. */
+export function NoResultCard({
+  title = 'Nenhum resultado encontrado',
+  description,
+  action,
+  state = 'ops',
+  className,
+}: NoResultCardProps) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3">
-      <Floy state="ops" size={96} decorative />
-      <span>Nenhum resultado encontrado</span>
+    <div
+      className={cn(
+        'flex flex-col items-center justify-center gap-3 text-center',
+        className,
+      )}
+    >
+      <Floy state={state} size={96} decorative />
+      <span className={cn(description && 'text-foreground font-semibold')}>
+        {title}
+      </span>
+      {description && (
+        <p className="text-muted-foreground -mt-1.5 max-w-xs text-sm">
+          {description}
+        </p>
+      )}
+      {action && <div className="pt-1">{action}</div>}
     </div>
   )
 }
