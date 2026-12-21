@@ -56,7 +56,7 @@ export const TOUR_STEPS: TourStep[] = [
     targetId: 'tour-course-header',
     title: 'Seu Curso e Semestre',
     content:
-      'Aqui estão o seu curso e o semestre da agenda. Troque o semestre para ver as turmas de outro período.',
+      'Aqui estão o seu curso e a grade usada. Toque no semestre para ver as turmas de outro período, e no botão ao lado para atualizar as turmas. Quando a agenda usa outros cursos, aparece quantos são.',
     position: 'right',
     layoutAction: 'sidebar-focus',
     sidebarTab: 'own',

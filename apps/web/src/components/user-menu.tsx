@@ -135,7 +135,8 @@ export function UserMenu() {
           initials(user.name)
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      {/* Acima da gaveta da agenda no celular (z-500) */}
+      <DropdownMenuContent align="end" className="z-900 w-60">
         <DropdownMenuLabel className="flex flex-col gap-0.5">
           <span className="truncate">{user.name}</span>
           <span className="truncate text-xs font-normal text-muted-foreground">

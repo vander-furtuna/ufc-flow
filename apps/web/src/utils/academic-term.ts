@@ -1,13 +1,9 @@
 import {
   lastSelectableTerm as lastTerm,
-  selectableTerms as terms,
   type Term,
 } from '@ufc-flow/academic-core'
 
 import type { CurrentTerm } from '@/lib/classes/classes-api'
-
-// Primeiro semestre com turmas no seletor da agenda
-export const FIRST_SELECTABLE_YEAR = 2022
 
 export type AcademicTerm = { year: number; semester: 1 | 2 }
 
@@ -27,11 +23,4 @@ export function lastSelectableTerm(
   now = new Date(),
 ): AcademicTerm {
   return fromTerm(lastTerm(toTerm(official), now))
-}
-
-export function selectableTerms(
-  official: CurrentTerm | null,
-  now = new Date(),
-): AcademicTerm[] {
-  return terms(toTerm(official), now, FIRST_SELECTABLE_YEAR).map(fromTerm)
 }

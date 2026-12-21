@@ -8,14 +8,12 @@ import Link from 'next/link'
 import { Logo } from '@/components/logo'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useCourse } from '@/contexts/course'
-import { cn } from '@/lib/utils'
 import { ModeToggle } from '@/components/theme-toggle'
 import { NotificationBell } from '@/components/notifications/notification-bell'
 import { UserMenu } from '@/components/user-menu'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { SubjectsSearchBar } from './subjects-search-bar'
-import { SemesterSelector } from './semester-selector'
+import { CourseHeader } from './course-header'
 import { ScheduleControls } from './schedule-controls'
 import { SubjectsList } from './subjects-list'
 import { OtherCoursesPanel } from './other-courses-panel'
@@ -73,18 +71,6 @@ function ClassesLoading() {
   )
 }
 
-function CourseBlock({ className }: { className?: string }) {
-  const { selectedCourse } = useCourse()
-  return (
-    <div className="flex w-full flex-col gap-4" id="tour-course-header">
-      <h1 className={cn('font-clash font-semibold', className)}>
-        {selectedCourse?.name}
-      </h1>
-      <SemesterSelector />
-    </div>
-  )
-}
-
 // Barra lateral da agenda (mockups Agenda-Notificacoes e Mobile-Agenda). A
 // lista de disciplinas do curso continua abaixo do resumo: é por ela que as
 // turmas entram na agenda.
@@ -117,6 +103,7 @@ export function SubjectsSidebar({
   const { isClassLoading } = useClass()
   const { currentSchedule } = useSchedule()
   const extraCount = currentSchedule?.extraCourseIds?.length ?? 0
+  const showExtras = () => onTabChange('others')
 
   const content = isMobile ? (
     <div className="absolute bottom-0 z-500 flex h-fit max-h-dvh w-full flex-col items-center justify-end transition-all">
@@ -162,9 +149,9 @@ export function SubjectsSidebar({
       >
         <div className="relative flex size-full no-scrollbar flex-col gap-4 overflow-y-auto px-4 py-4 pb-20">
           {isClassLoading && <ClassesLoading />}
-          <CourseBlock className="text-2xl" />
-          <ScheduleWarnings />
+          <CourseHeader isMobile onShowExtras={showExtras} />
           <SidebarTabsList extraCount={extraCount} />
+          <ScheduleWarnings />
           <SidebarPanels showLine />
           <SubjectsSearchBar className="fixed" />
           <div className="fixed bottom-0 left-1/2 z-400 h-12 w-full -translate-x-1/2 bg-linear-to-b from-transparent to-background"></div>
@@ -201,8 +188,8 @@ export function SubjectsSidebar({
           <UserMenu />
         </div>
       </header>
-      <div className="mt-6 flex w-full shrink-0 flex-col gap-4 border-b border-border/50 pb-4">
-        <CourseBlock className="text-[28px] leading-[34px]" />
+      <div className="mt-4 flex w-full shrink-0 flex-col gap-4 border-b border-border/50 pb-4">
+        <CourseHeader onShowExtras={showExtras} />
         <div className="flex w-full flex-col gap-2">
           <ScheduleControls onDownloadSchedule={onDownloadSchedule} />
           <ScheduleSyncStatus />
