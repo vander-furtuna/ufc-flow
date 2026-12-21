@@ -6,19 +6,15 @@ import {
   ColumnsIcon,
   CreditCardIcon,
   DotsThreeIcon,
-  MoonIcon,
-  SunHorizonIcon,
-  SunIcon,
 } from '@phosphor-icons/react'
-import { useTheme } from 'next-themes'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { ThemeMenuItems } from '@/components/theme-menu-items'
 import type { RUViewMode } from '@/types/ru'
 
 export const RU_RECHARGE_URL =
@@ -37,7 +33,6 @@ export function RuOptionsMenu({
   viewMode,
   onSelectViewMode,
 }: RuOptionsMenuProps) {
-  const { setTheme } = useTheme()
   const isWeek = viewMode === 'week'
 
   return (
@@ -77,30 +72,7 @@ export function RuOptionsMenu({
         </DropdownMenuItem>
 
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-muted-foreground px-2 py-1 text-xs font-medium">
-          Tema
-        </DropdownMenuLabel>
-        <DropdownMenuItem
-          className="cursor-pointer gap-2.5"
-          onClick={() => setTheme('light')}
-        >
-          <SunIcon weight="bold" className="size-4.5" />
-          Claro
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          className="cursor-pointer gap-2.5"
-          onClick={() => setTheme('dark')}
-        >
-          <MoonIcon weight="bold" className="size-4.5" />
-          Escuro
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          className="cursor-pointer gap-2.5"
-          onClick={() => setTheme('system')}
-        >
-          <SunHorizonIcon weight="bold" className="size-4.5" />
-          Auto
-        </DropdownMenuItem>
+        <ThemeMenuItems />
       </DropdownMenuContent>
     </DropdownMenu>
   )

@@ -1,25 +1,38 @@
 'use client'
 
 import { Logo } from '@/components/logo'
-import { ModeToggle } from '@/components/theme-toggle'
 import Link from 'next/link'
-import { ListView } from './components/list-view'
-import { useState } from 'react'
-import { CalendarView } from './components/calendar-view'
-import {
-  ArrowsClockwiseIcon,
-  CalendarBlankIcon,
-  ListIcon,
-  WarningCircleIcon,
-} from '@phosphor-icons/react'
-import { cn } from '@/lib/utils'
-import { COLORS } from '@/data/colors'
+import { useMemo, useState } from 'react'
+import { CalendarBlankIcon, ListIcon } from '@phosphor-icons/react'
 import { AppSearchBar } from '@/components/app-search-bar'
 import { useCalendar } from '@/contexts/calendar'
+import { useDebounce } from '@/hooks/use-debounce'
+import { useMediaQuery } from '@/hooks/use-media-query'
+import { normalizeWords } from '@/utils/normalize-words'
 import {
   ViewSwitcher,
   type ViewSwitcherOption,
 } from '@/components/view-switcher'
+import { CalendarView } from './components/calendar-view'
+import { ListView, scrollToDay, scrollToToday } from './components/list-view'
+import { AgendaLegend, UpcomingEvents } from './components/upcoming-events'
+import {
+  CalendarOptionsMenu,
+  formatLastUpdated,
+} from './components/calendar-options-menu'
+import { CalendarYearSelect } from './components/calendar-year-select'
+import {
+  CalendarFilterChips,
+  FILTER_OPTIONS,
+} from './components/calendar-filter-chips'
+import { FloyDeadlineNotice } from './components/floy-deadline-notice'
+import {
+  buildAgenda,
+  countByFilter,
+  filterAgenda,
+  type AgendaDay,
+  type AgendaFilter,
+} from './lib/agenda'
 
 type CalendarViewMode = 'list' | 'calendar'
 
@@ -32,7 +45,7 @@ const VIEW_OPTIONS: ViewSwitcherOption<CalendarViewMode>[] = [
   },
   {
     value: 'calendar',
-    label: 'Calendário',
+    label: 'Mês',
     icon: CalendarBlankIcon,
     title: 'Visualizar eventos no calendário mensal',
   },
@@ -40,89 +53,203 @@ const VIEW_OPTIONS: ViewSwitcherOption<CalendarViewMode>[] = [
 
 export default function AcademicCalendarPage() {
   const [searchQuery, setSearchQuery] = useState('')
-  const [showImportantEvents, setShowImportantEvents] = useState(false)
+  const [filter, setFilter] = useState<AgendaFilter>('todos')
   const [view, setView] = useState<CalendarViewMode>('list')
+  // Muda a cada toque em "Hoje" para o mês voltar ao mês atual
+  const [todayTick, setTodayTick] = useState(0)
+  const isDesktop = useMediaQuery('(min-width: 768px)')
   const {
-    lastUpdatedAt,
+    monthGroups,
+    isLoading,
     isFetching,
+    isError,
+    lastUpdatedAt,
     refetchCalendar,
     calendarYear,
     calendarYears,
     changeCalendarYear,
   } = useCalendar()
-  const yearOptions: ViewSwitcherOption<string>[] = calendarYears.map(
-    (year) => ({
-      value: String(year),
-      label: String(year),
-      title: `Calendário universitário de ${year}`,
-    }),
+
+  const debouncedSearch = useDebounce(searchQuery, 300)
+  const normalizedSearch = normalizeWords(debouncedSearch ?? '').trim()
+
+  const agenda = useMemo(() => buildAgenda(monthGroups), [monthGroups])
+  const counts = useMemo(() => countByFilter(agenda), [agenda])
+  const visibleMonths = useMemo(
+    () => filterAgenda(agenda, filter, normalizedSearch, normalizeWords),
+    [agenda, filter, normalizedSearch],
+  )
+  const visibleCount = visibleMonths.reduce(
+    (sum, month) => sum + month.eventCount,
+    0,
+  )
+  const isFiltered = filter !== 'todos' || normalizedSearch.length > 0
+
+  const filterLabel = FILTER_OPTIONS.find((o) => o.value === filter)?.label
+  const emptyTitle = normalizedSearch
+    ? filter === 'todos'
+      ? `Nada com “${debouncedSearch}”`
+      : `Nada com “${debouncedSearch}” em ${filterLabel}`
+    : `Nenhum evento em ${filterLabel}`
+
+  const clearFilters = () => {
+    setFilter('todos')
+    setSearchQuery('')
+  }
+
+  const showDay = (day: AgendaDay) => {
+    if (isFiltered) clearFilters()
+    // Espera a lista sem filtro aparecer antes de rolar
+    setTimeout(() => scrollToDay(day), isFiltered ? 350 : 0)
+  }
+
+  const goToToday = () => {
+    const thisYear = new Date().getFullYear()
+    if (calendarYear !== thisYear && calendarYears.includes(thisYear)) {
+      // A lista nova já abre em hoje
+      changeCalendarYear(thisYear)
+      return
+    }
+    if (view === 'calendar') {
+      setTodayTick((tick) => tick + 1)
+      return
+    }
+    if (isFiltered) {
+      clearFilters()
+      setTimeout(() => scrollToToday(), 350)
+    } else {
+      scrollToToday()
+    }
+  }
+
+  const updated = formatLastUpdated(lastUpdatedAt)
+  const notice = (
+    <FloyDeadlineNotice
+      months={agenda}
+      onShowDay={showDay}
+      className="rounded-2xl py-3 pr-4 pl-3 shadow-none"
+    />
   )
 
   return (
-    <div className="flex h-dvh w-full max-w-7xl flex-col items-center justify-start overflow-hidden">
-      <div
-        className={cn(
-          'flex h-full min-h-0 w-full flex-col gap-4 p-2 transition-all lg:p-6',
-          view === 'list' && 'px-4 pt-4 pb-0 lg:pb-0!',
-        )}
-      >
-        <header className="flex w-full shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-3 sm:h-18 sm:flex-nowrap">
-          <Link href="/" aria-label="Home">
-            <Logo className="h-12" id="tour-return" isResponsive />
+    <div className="flex h-dvh w-full max-w-7xl flex-col overflow-hidden">
+      <div className="flex h-full min-h-0 w-full flex-col px-4 pt-1 md:px-6 md:pt-4">
+        {/* Cabeçalho: o que se usa sempre fica à mostra; o resto vai para o ⋯ */}
+        <header className="flex h-14 w-full shrink-0 items-center gap-1.5 sm:h-16 sm:gap-2">
+          <Link href="/" aria-label="Retornar para o início">
+            <Logo className="h-9 sm:h-12" id="tour-return" isResponsive />
           </Link>
-          {/* No celular, o ano fica ao lado do logo e os controles descem
-              para a linha de baixo */}
-          <ViewSwitcher
-            options={yearOptions}
-            value={String(calendarYear)}
-            onValueChange={(year) => changeCalendarYear(Number(year))}
-            ariaLabel="Ano do calendário"
-            disabled={isFetching}
-            className="ml-auto"
-          />
-          <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
-            <button
-              onClick={refetchCalendar}
+          <div className="hidden min-w-0 items-baseline gap-1 md:flex">
+            <span aria-hidden className="bg-border mx-3 h-6 w-px self-center" />
+            <h1 className="font-clash text-foreground truncate text-2xl font-semibold">
+              Calendário universitário
+            </h1>
+            <CalendarYearSelect
+              year={calendarYear}
+              years={calendarYears}
+              onYearChange={changeCalendarYear}
               disabled={isFetching}
-              title={
-                lastUpdatedAt
-                  ? `Última atualização: ${lastUpdatedAt.toLocaleDateString('pt-BR')} às ${lastUpdatedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
-                  : 'Atualizar calendário'
-              }
-              aria-label="Atualizar calendário"
-              className="bg-accent/40 border-border/60 hover:bg-accent hover:text-foreground text-muted-foreground flex items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition-colors disabled:opacity-50"
-            >
-              <ArrowsClockwiseIcon
-                weight="bold"
-                className={cn('size-4', isFetching && 'animate-spin')}
-              />
-              <span className="hidden md:inline">
-                {isFetching
-                  ? 'Atualizando...'
-                  : lastUpdatedAt
-                    ? `Atualizado em ${lastUpdatedAt.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}`
-                    : 'Atualizar'}
-              </span>
-            </button>
-            <ViewSwitcher
-              options={VIEW_OPTIONS}
-              value={view}
-              onValueChange={setView}
-              ariaLabel="Modo de visualização do calendário"
+              className="text-2xl"
             />
-            <ModeToggle />
           </div>
-        </header>
-        {view === 'list' ? (
-          // A chave reinicia a rolagem até o mês atual ao trocar de ano
-          <ListView
-            key={calendarYear}
-            search={searchQuery}
-            showImportantEvents={showImportantEvents}
+
+          <div className="flex-1" />
+
+          <button
+            type="button"
+            onClick={goToToday}
+            className="border-border bg-background text-foreground hover:bg-accent focus-visible:ring-ring h-9 shrink-0 rounded-full border px-3.5 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-hidden"
+          >
+            Hoje
+          </button>
+          <ViewSwitcher
+            options={VIEW_OPTIONS}
+            value={view}
+            onValueChange={setView}
+            ariaLabel="Modo de visualização do calendário"
+            iconOnlyOnMobile
           />
+          <CalendarOptionsMenu
+            year={calendarYear}
+            isFetching={isFetching}
+            lastUpdatedAt={lastUpdatedAt}
+            onRefresh={refetchCalendar}
+          />
+        </header>
+
+        {/* Título no celular, com o ano ao lado */}
+        <div className="flex items-baseline gap-1 md:hidden">
+          <h1 className="font-clash text-foreground text-[30px] leading-[38px] font-semibold">
+            Calendário
+          </h1>
+          <CalendarYearSelect
+            year={calendarYear}
+            years={calendarYears}
+            onYearChange={changeCalendarYear}
+            disabled={isFetching}
+            className="text-[30px] leading-[38px]"
+          />
+        </div>
+
+        {view === 'list' ? (
+          <>
+            <div className="flex shrink-0 items-center gap-4 py-3">
+              <CalendarFilterChips
+                value={filter}
+                onValueChange={setFilter}
+                counts={counts}
+                className="min-w-0 flex-1"
+              />
+              {updated && (
+                <p className="hidden shrink-0 text-xs text-slate-500 lg:block dark:text-slate-400">
+                  {updated}
+                </p>
+              )}
+            </div>
+
+            <div className="flex min-h-0 flex-1 justify-between gap-8">
+              <div className="min-h-0 w-full max-w-3xl flex-1">
+                <ListView
+                  key={calendarYear}
+                  months={visibleMonths}
+                  allMonths={agenda}
+                  isLoading={isLoading}
+                  isError={isError}
+                  isFetching={isFetching}
+                  year={calendarYear}
+                  isFiltered={isFiltered}
+                  emptyTitle={emptyTitle}
+                  onClearFilters={clearFilters}
+                  notice={
+                    isDesktop ? null : (
+                      <div className="shrink-0 pb-2">{notice}</div>
+                    )
+                  }
+                />
+              </div>
+
+              {isDesktop && (
+                <aside className="md:calendar-scrollbar hidden w-80 shrink-0 flex-col gap-6 overflow-y-auto pb-32 md:flex">
+                  {notice}
+                  <UpcomingEvents
+                    months={agenda}
+                    isLoading={isLoading}
+                    onShowDay={showDay}
+                  />
+                  <AgendaLegend />
+                </aside>
+              )}
+            </div>
+          </>
         ) : (
-          <CalendarView key={calendarYear} year={calendarYear} />
+          <div className="min-h-0 flex-1 pt-3">
+            <CalendarView
+              key={`${calendarYear}-${todayTick}`}
+              year={calendarYear}
+            />
+          </div>
         )}
+
         {view === 'list' && (
           <div className="fixed bottom-8 left-0 z-50 flex w-full justify-center px-4">
             <AppSearchBar
@@ -131,20 +258,11 @@ export default function AcademicCalendarPage() {
               onChange={setSearchQuery}
               onClear={() => setSearchQuery('')}
               currentNavId="calendario"
-              isFilterActive={showImportantEvents}
-              filterIcon={
-                <WarningCircleIcon
-                  weight="bold"
-                  data-state={showImportantEvents ? 'active' : 'default'}
-                  className="data-[state=active]:text-foreground size-5 sm:size-6"
-                />
-              }
-              onFilterClick={() => setShowImportantEvents(!showImportantEvents)}
-              glowColor={COLORS.COMPULSORY}
+              resultCount={normalizedSearch ? visibleCount : undefined}
             />
           </div>
         )}
-        <div className="to-background pointer-events-none fixed bottom-0 z-49 h-12 w-full bg-linear-to-b from-transparent" />
+        <div className="to-background pointer-events-none fixed bottom-0 left-0 z-49 h-12 w-full bg-linear-to-b from-transparent" />
       </div>
     </div>
   )

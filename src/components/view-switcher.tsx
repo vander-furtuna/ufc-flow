@@ -17,6 +17,8 @@ interface ViewSwitcherProps<T extends string> {
   onValueChange: (value: T) => void
   ariaLabel: string
   disabled?: boolean
+  /** No celular, mostra só os ícones (o nome fica para leitores de tela). */
+  iconOnlyOnMobile?: boolean
   className?: string
 }
 
@@ -30,6 +32,7 @@ export function ViewSwitcher<T extends string>({
   onValueChange,
   ariaLabel,
   disabled = false,
+  iconOnlyOnMobile = false,
   className,
 }: ViewSwitcherProps<T>) {
   const tabsRef = useRef<(HTMLButtonElement | null)[]>([])
@@ -84,6 +87,7 @@ export function ViewSwitcher<T extends string>({
             onKeyDown={handleKeyDown}
             className={cn(
               'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all select-none sm:px-3 sm:text-sm',
+              iconOnlyOnMobile && 'h-9 px-3 sm:h-auto',
               isSelected
                 ? 'bg-background text-foreground font-semibold shadow-xs'
                 : 'text-muted-foreground hover:text-foreground hover:bg-background/40',
@@ -92,9 +96,17 @@ export function ViewSwitcher<T extends string>({
             title={option.title}
           >
             {OptionIcon && (
-              <OptionIcon weight="bold" className="size-3.5 sm:size-4" />
+              <OptionIcon
+                weight="bold"
+                className={cn(
+                  'size-3.5 sm:size-4',
+                  iconOnlyOnMobile && 'size-4.5 sm:size-4',
+                )}
+              />
             )}
-            <span>{option.label}</span>
+            <span className={cn(iconOnlyOnMobile && 'sr-only sm:not-sr-only')}>
+              {option.label}
+            </span>
           </button>
         )
       })}
