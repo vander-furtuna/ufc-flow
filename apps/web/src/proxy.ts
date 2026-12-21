@@ -9,22 +9,34 @@ import {
   sessionCookies,
 } from '@/lib/auth/cookies'
 
-// 1️⃣ Redirecionamento para um caminho específico
-function redirectToEng(request: NextRequest): NextResponse | undefined {
-  const slugCookie = request.cookies.get('meu_cookie_slug')
-  const slug = slugCookie?.value
+// Caminho do curso salvo no cookie quando o estudante escolhe um curso em
+// /cursos (ex.: "/engenharia-de-computacao/2020-1"). Só aceita o formato
+// /curso/estrutura, para o redirecionamento nunca sair do site.
+const SAVED_COURSE_PATH = /^\/[\w-]+\/[\w-]+$/
 
+function getSavedCoursePath(request: NextRequest): string | undefined {
+  const slug = request.cookies.get('meu_cookie_slug')?.value
+  return slug && SAVED_COURSE_PATH.test(slug) ? slug : undefined
+}
+
+// 1️⃣ Redirecionamentos que dependem do curso salvo (D106)
+// "/"        -> grade do curso salvo, ou seleção de cursos se não houver
+// "/agenda"  -> simulação do curso salvo, ou seleção de cursos se não houver
+function redirectToSavedCourse(request: NextRequest): NextResponse | undefined {
   const { pathname } = request.nextUrl
 
-  if (pathname === '/') {
-    const urlDestino = slug
-      ? new URL(`${slug}`, request.url)
-      : new URL(`/cursos`, request.url)
+  if (pathname !== '/' && pathname !== '/agenda') return undefined
 
-    return NextResponse.redirect(urlDestino)
+  const savedCoursePath = getSavedCoursePath(request)
+
+  if (!savedCoursePath) {
+    return NextResponse.redirect(new URL('/cursos', request.url))
   }
 
-  return undefined
+  const destination =
+    pathname === '/agenda' ? `${savedCoursePath}/agenda` : savedCoursePath
+
+  return NextResponse.redirect(new URL(destination, request.url))
 }
 
 // 2️⃣ Injeção de headers com caminho e URL completos
@@ -77,7 +89,8 @@ export async function proxy(request: NextRequest) {
     request.cookies.delete(REFRESH_COOKIE)
   }
 
-  const response = redirectToEng(request) ?? injectCurrentUrlHeaders(request)
+  const response =
+    redirectToSavedCourse(request) ?? injectCurrentUrlHeaders(request)
 
   if (change?.kind === 'set') {
     for (const { name, value, ...options } of change.cookies) {

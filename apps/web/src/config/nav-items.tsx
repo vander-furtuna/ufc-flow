@@ -73,9 +73,11 @@ export const navItems: NavItem[] = [
     id: 'agenda',
     label: 'Simular Agenda',
     icon: <CalendarCheckIcon weight="bold" className="size-6 text-inherit" />,
-    href: (baseHref?: string) => (baseHref ? `${baseHref}/agenda` : '/'),
+    // Aparece também sem curso na rota nem matrícula: "/agenda" é resolvido
+    // no proxy, direto na simulação do curso salvo ou, sem curso, na seleção
+    // de cursos (D106)
+    href: (baseHref?: string) => (baseHref ? `${baseHref}/agenda` : '/agenda'),
     group: 'course',
-    requiresCourse: true,
   },
   {
     id: 'cursos',
