@@ -30,6 +30,7 @@ import { TimePill } from './time-pill'
 import { useSchedule } from '@/contexts/schedule'
 import { checkTimeConflict } from '@/utils/check-time-conflict'
 import { cn } from '@/lib/utils'
+import { Switch } from '@/components/ui/switch'
 import { useClass } from '@/contexts/class'
 
 import { useCourse } from '@/contexts/course'
@@ -59,8 +60,12 @@ export function SelectedSubjectDialog({
   onOpenChange: controlledOnOpenChange,
   ...props
 }: SelectedSubjectDialogProps) {
-  const { addClassToSchedule, scheduleClasses, completedSubjects } =
-    useSchedule()
+  const {
+    addClassToSchedule,
+    scheduleClasses,
+    completedSubjects,
+    toggleCompletedSubject,
+  } = useSchedule()
   const { courses, selectedCourse, selectedCurriculum } = useCourse()
   const {
     getMergedSubjectInformationByCode,
@@ -184,6 +189,13 @@ export function SelectedSubjectDialog({
 
   const hasOtherSources = otherClasses.length > 0 || equivalentGroups.length > 0
 
+  // Só as disciplinas da grade do aluno podem ser marcadas como concluídas
+  const isInOwnCurriculum = !!selectedCurriculum?.subjects.some(
+    (s) => s.code === subject.code,
+  )
+  const isCompleted = completedSubjects.includes(subject.code)
+  const completedSwitchId = `completed-${subject.code}`
+
   return (
     <Dialog {...props} open={isOpen} onOpenChange={setIsOpen}>
       {children && <DialogTrigger asChild>{children}</DialogTrigger>}
@@ -203,6 +215,26 @@ export function SelectedSubjectDialog({
             slotName={slotSubject ? capitalizeWords(slotSubject.name) : slot}
             freeElectiveHours={selectedCurriculum?.maxOptativeFreeHours}
           />
+          {isInOwnCurriculum && (
+            <label
+              htmlFor={completedSwitchId}
+              className="bg-accent/50 border-border/60 mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-md border px-3 py-2"
+            >
+              <span className="flex flex-col">
+                <span className="text-foreground text-sm font-medium">
+                  Já concluída
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  Libera os pré-requisitos das próximas disciplinas.
+                </span>
+              </span>
+              <Switch
+                id={completedSwitchId}
+                checked={isCompleted}
+                onCheckedChange={() => toggleCompletedSubject(subject.code)}
+              />
+            </label>
+          )}
         </DialogHeader>
 
         <div className="flex flex-col gap-2 px-3 pb-4 sm:px-5">

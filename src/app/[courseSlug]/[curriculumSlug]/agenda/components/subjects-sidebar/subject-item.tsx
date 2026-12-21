@@ -1,6 +1,5 @@
 'use client'
 
-import { FilterCheckbox } from '@/components/filter-checkbox'
 import { Glow } from '@/components/glow'
 import { useSchedule } from '@/contexts/schedule'
 import { getGlowColor } from '@/utils/get-glow-color'
@@ -73,12 +72,8 @@ export function SubjectItem({
   const [isCopied, setIsCopied] = useState(false)
   const [isPopoverOpen, setIsPopoverOpen] = useState(false)
   const [isPinned, setIsPinned] = useState(false)
-  const {
-    completedSubjects,
-    toggleCompletedSubject,
-    scheduleClasses,
-    removeClassFromSchedule,
-  } = useSchedule()
+  const { completedSubjects, scheduleClasses, removeClassFromSchedule } =
+    useSchedule()
   const {
     getSubjectInformationByCode,
     getMergedSubjectInformationByCode,
@@ -135,43 +130,47 @@ export function SubjectItem({
   const globalFirstSubject = index === 0
 
   const cardId = globalFirstSubject ? 'tour-subject-card' : undefined
-  const checkId = globalFirstSubject ? 'tour-subject-check' : undefined
 
   return (
-    <div
-      {...props}
-      id={cardId}
-      className={cn(
-        'bg-accent/70 border-border/50 group hover:border-border text-foreground/90 hover:bg-accent/90 relative flex w-full cursor-pointer items-start justify-between gap-2 overflow-hidden rounded-md border px-3 py-3 transition-all duration-300 aria-disabled:opacity-80',
-        isCompleted &&
-          'border-emerald-300 bg-emerald-300/20 hover:border-emerald-400 hover:bg-emerald-300/30 dark:border-emerald-400/50 dark:bg-emerald-400/30 hover:dark:border-emerald-400 hover:dark:bg-emerald-400/40',
-        isScheduled &&
-          'border-blue-300 bg-blue-300/20 hover:border-blue-400 hover:bg-blue-300/30 dark:border-blue-400/50 dark:bg-blue-400/30 hover:dark:border-blue-400 hover:dark:bg-blue-400/40',
-        isScheduled &&
-          scheduledClass?.color &&
-          cardContainerVariants({ color: scheduledClass.color }),
-        !isActive && 'opacity-60',
-      )}
+    <SelectedSubjectDialog
+      subject={subject}
+      scheduleInfo={scheduleInfo!}
+      missingPreRequisites={missingPreRequisites}
     >
-      <Glow
-        colors={glowColor}
-        className="absolute -left-32 z-1 size-24 opacity-60 blur-xl transition-all duration-300 group-hover:-left-12"
-      />
       <div
-        style={{ background: subjectColor }}
-        className="absolute top-0 left-0 z-10 h-full w-1"
-      />
-      <SelectedSubjectDialog
-        subject={subject}
-        scheduleInfo={scheduleInfo!}
-        missingPreRequisites={missingPreRequisites}
+        {...props}
+        id={cardId}
+        role="button"
+        tabIndex={0}
+        aria-label={`Abrir turmas de ${capitalizeWords(subject.name)}`}
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            e.currentTarget.click()
+          }
+        }}
+        className={cn(
+          'bg-accent/70 border-border/50 group hover:border-border text-foreground/90 hover:bg-accent/90 relative flex w-full cursor-pointer items-start justify-between gap-2 overflow-hidden rounded-md border px-3 py-3 transition-all duration-300 aria-disabled:opacity-80',
+          isCompleted &&
+            'border-emerald-300 bg-emerald-300/20 hover:border-emerald-400 hover:bg-emerald-300/30 dark:border-emerald-400/50 dark:bg-emerald-400/30 hover:dark:border-emerald-400 hover:dark:bg-emerald-400/40',
+          isScheduled &&
+            'border-blue-300 bg-blue-300/20 hover:border-blue-400 hover:bg-blue-300/30 dark:border-blue-400/50 dark:bg-blue-400/30 hover:dark:border-blue-400 hover:dark:bg-blue-400/40',
+          isScheduled &&
+            scheduledClass?.color &&
+            cardContainerVariants({ color: scheduledClass.color }),
+          !isActive && 'opacity-60',
+        )}
       >
+        <Glow
+          colors={glowColor}
+          className="absolute -left-32 z-1 size-24 opacity-60 blur-xl transition-all duration-300 group-hover:-left-12"
+        />
         <div
-          className={cn(
-            'flex h-full w-full cursor-pointer flex-col items-start justify-between gap-1',
-            (isScheduled || isCompleted) && 'pointer-events-none',
-          )}
-        >
+          style={{ background: subjectColor }}
+          className="absolute top-0 left-0 z-10 h-full w-1"
+        />
+        <div className="flex h-full w-full flex-col items-start justify-between gap-1">
           <div className="relative z-10 flex items-center justify-start gap-1">
             <Popover
               open={isPopoverOpen}
@@ -274,13 +273,6 @@ export function SubjectItem({
             </span>
           )}
         </div>
-      </SelectedSubjectDialog>
-      <div className="flex h-full flex-col items-center justify-between gap-2">
-        <FilterCheckbox
-          id={checkId}
-          onCheckedChange={() => toggleCompletedSubject(subject.code)}
-          checked={isCompleted}
-        />
         {isScheduled && (
           <button
             onClick={(e) => {
@@ -290,12 +282,13 @@ export function SubjectItem({
               )
               if (cls) removeClassFromSchedule(cls)
             }}
-            className="ml-auto rounded-md bg-red-500/20 p-1 text-red-500 hover:underline"
+            className="relative z-10 ml-auto shrink-0 rounded-md bg-red-500/20 p-1 text-red-500 transition-colors hover:bg-red-500/30"
+            aria-label="Tirar da agenda"
           >
             <TrashIcon weight="bold" className="size-4" />
           </button>
         )}
       </div>
-    </div>
+    </SelectedSubjectDialog>
   )
 }

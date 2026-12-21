@@ -71,19 +71,10 @@ export const TOUR_STEPS: TourStep[] = [
     sidebarTab: 'own',
   },
   {
-    targetId: 'tour-subject-check',
-    title: 'Marcar como Concluída',
-    content:
-      'Já cursou esta disciplina? Clique no marcador para marcá-la como concluída. O sistema liberará automaticamente os pré-requisitos das próximas disciplinas.',
-    position: 'right',
-    layoutAction: 'sidebar-focus',
-    sidebarTab: 'own',
-  },
-  {
     targetId: 'tour-subject-card',
-    title: 'Adicionar à Agenda',
+    title: 'Abrir a Disciplina',
     content:
-      'Clique no cartão da disciplina para ver as turmas e horários. Além das turmas do seu curso, aparecem as de outros cursos e as de disciplinas equivalentes, com o que cada uma conta para a sua grade.',
+      'Clique em qualquer parte do cartão para abrir a disciplina. Lá estão as turmas do seu curso, as de outros cursos e as de equivalentes. Se você já cursou, ligue Já concluída para liberar os pré-requisitos das próximas.',
     position: 'right',
     layoutAction: 'sidebar-focus',
     sidebarTab: 'own',
