@@ -1,11 +1,12 @@
 # syntax=docker/dockerfile:1
 
-# Estágio base: Node + pnpm (versão fixada em "packageManager" do package.json raiz)
-FROM node:22-alpine AS base
+# Estágio base: Node 26 + pnpm. O Node 26 não traz mais o corepack, então o
+# pnpm é instalado pelo npm na mesma versão do campo "packageManager".
+FROM node:26-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN apk add --no-cache libc6-compat && corepack enable
+RUN apk add --no-cache libc6-compat && npm install -g pnpm@12.30.1
 
 # Estágio 1: Compilação do app web
 FROM base AS builder
@@ -33,7 +34,7 @@ ENV NODE_ENV=production
 RUN pnpm turbo run build --filter=@ufc-flow/web
 
 # Estágio 2: Imagem final de execução mínima
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

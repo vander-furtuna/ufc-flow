@@ -62,15 +62,11 @@ Versões de dependências compartilhadas (TypeScript, Zod, `@types/node`) ficam 
 
 ## 📦 Como instalar o pnpm
 
-O **pnpm** é o gerenciador de pacotes adotado no UFC Flow, e a versão exata fica fixada no campo `packageManager` do [package.json](package.json). A forma recomendada de instalá-lo é pelo **Corepack**, que já vem com o Node.js:
+O **pnpm** é o gerenciador de pacotes adotado no UFC Flow, e a versão exata fica fixada no campo `packageManager` do [package.json](package.json). O Node 26 não traz mais o `corepack`, então instale pelo npm:
 
 ```bash
-corepack enable
+npm install -g pnpm@12
 ```
-
-Ao rodar qualquer comando `pnpm` dentro do projeto, o Corepack baixa e usa automaticamente a versão definida no repositório.
-
-> Sem Corepack, instale globalmente com `npm install -g pnpm`.
 
 Para conferir a instalação:
 
@@ -87,7 +83,7 @@ Siga as instruções abaixo para executar o projeto localmente.
 ### 1. Pré‑requisitos
 
 - **Git** instalado em sua máquina.
-- **Node.js** 22 ou superior.
+- **Node.js 26**.
 - **pnpm** (veja a seção [Como instalar o pnpm](#-como-instalar-o-pnpm) acima).
 
 ---

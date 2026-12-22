@@ -5,10 +5,12 @@
 # Na subida, aplica as migrations e sobe a API na porta 3333. Os seeds do
 # primeiro deploy rodam dentro do container (docs/v2/deploy.md).
 
-FROM node:22-alpine AS base
+# O Node 26 não traz mais o corepack, então o pnpm é instalado pelo npm na
+# mesma versão do campo "packageManager" do package.json raiz.
+FROM node:26-alpine AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN apk add --no-cache libc6-compat && corepack enable
+RUN apk add --no-cache libc6-compat && npm install -g pnpm@12.30.1
 
 # Estágio 1: dependências e bundle da API
 FROM base AS builder
@@ -27,7 +29,7 @@ RUN pnpm --filter @ufc-flow/api build
 RUN pnpm --filter @ufc-flow/api deploy --prod --legacy /out
 
 # Estágio 2: execução
-FROM node:22-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
