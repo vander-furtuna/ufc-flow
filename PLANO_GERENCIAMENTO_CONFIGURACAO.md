@@ -219,7 +219,7 @@ O projeto conta com um fluxo automatizado de integração definido em `.github/w
 O fluxo de CI executa as seguintes etapas estruturadas na nuvem:
 
 1. **Ambiente**: Máquina virtual Ubuntu de última geração.
-2. **Setup do Runtime**: Configuração do **Node.js 22** e do **pnpm** na versão fixada no campo `packageManager` do `package.json` raiz.
+2. **Setup do Runtime**: Configuração do **Node.js 26** e do **pnpm** na versão fixada no campo `packageManager` do `package.json` raiz.
 3. **Mecanismo de Cache**: Recupera o cache da store do pnpm com base na hash do arquivo `pnpm-lock.yaml` (IC-010). Isso acelera o tempo de execução.
 4. **Instalação Estrita**: Roda o comando `pnpm install --frozen-lockfile` para proibir atualizações não controladas de dependências durante o build da CI.
 5. **Formatação**: Executa `pnpm format:check`, que roda `prettier --check` no repositório inteiro.
