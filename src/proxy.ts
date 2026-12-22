@@ -50,6 +50,6 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!api|_next/static|_next/image|favicon.ico|icon.svg|banner.jpg).*)',
+    '/((?!api|_next/static|_next/image|favicon.ico|favicon-natal.png|favicon-ano-novo.png|icon.svg|banner.jpg).*)',
   ],
 }

@@ -5,9 +5,11 @@ import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { DM_Mono, Geist, Outfit } from 'next/font/google'
 
+import { SeasonalLogoSync } from '@/components/seasonal-logo-sync'
 import { ThemeProvider } from '@/components/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 import { FloyIntroDialog } from '@/components/floy'
+import { SEASONAL_LOGO_SCRIPT } from '@/utils/seasonal-logo'
 
 import { AppProvider } from './app-provider'
 
@@ -140,6 +142,7 @@ export default function RootLayout({
       <Analytics />
 
       <head>
+        <script dangerouslySetInnerHTML={{ __html: SEASONAL_LOGO_SCRIPT }} />
         <link rel="icon" type="image/svg+xml" href="/icon.svg" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="icon" href="/favicon.ico" sizes="any" />
@@ -184,6 +187,7 @@ export default function RootLayout({
             </main>
             <Toaster />
             <FloyIntroDialog />
+            <SeasonalLogoSync />
           </ThemeProvider>
         </AppProvider>
       </body>
