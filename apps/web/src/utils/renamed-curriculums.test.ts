@@ -12,6 +12,12 @@ test('o endereço antigo de Econômicas leva ao novo, em qualquer página', () =
   )
 })
 
+test('o endereço antigo de Psicologia leva ao novo', () => {
+  expect(getRenamedPath('/psicologia-ufc-sobral/2025-1/agenda')).toBe(
+    '/psicologia-ufc-sobral/2026-1/agenda',
+  )
+})
+
 test('os outros endereços não mudam', () => {
   expect(getRenamedPath('/')).toBe(null)
   expect(getRenamedPath('/cursos')).toBe(null)

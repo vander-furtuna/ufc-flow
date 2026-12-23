@@ -227,12 +227,14 @@ describe('toLegacyCourse', () => {
   })
 
   it('leva o vigor da EC só quando ele foi conferido no SIGAA', () => {
-    const periodOf = (needsReimport: boolean) =>
+    const periodOf = (effectiveTerm: string, needsReimport: boolean) =>
       toLegacyCourse(course, [
-        { ...curriculum, effectiveTerm: '2007.1', needsReimport },
+        { ...curriculum, code: '2006.2', effectiveTerm, needsReimport },
       ]).curriculumStructures[0]!
-    expect(periodOf(false).effectiveTerm).toBe('2007.1')
-    expect(periodOf(true)).not.toHaveProperty('effectiveTerm')
+    expect(periodOf('2006.2', false).effectiveTerm).toBe('2006.2')
+    expect(periodOf('2006.2', true)).not.toHaveProperty('effectiveTerm')
+    // Diferente do código, só pode ter vindo do SIGAA
+    expect(periodOf('2007.1', true).effectiveTerm).toBe('2007.1')
   })
 
   it('leva a regra dos grupos de escolha e o nome curto da disciplina', () => {

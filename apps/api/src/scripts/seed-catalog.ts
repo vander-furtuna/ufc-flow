@@ -39,6 +39,12 @@ import { legacyToImport, loadLegacyCourses } from './legacy-courses'
 const sigaaCatalog = sigaaCourses as SigaaCourse[]
 const realFixture = realFixtureJson as unknown as CurriculumImportV1
 
+// Cursos com todas as ECs tiradas do JSON da extensão (D111)
+const FROM_EXTENSION = new Set([
+  'medicina-ufc-sobral',
+  'odontologia-ufc-sobral',
+])
+
 const url = process.env.DATABASE_URL
 if (!url) throw new Error('Defina DATABASE_URL (veja apps/api/.env.example)')
 const pool = new pg.Pool({ connectionString: url })
@@ -153,8 +159,7 @@ try {
       ) {
         await markCurrent.execute(admin, id)
       }
-      // O vigor conferido indica que a EC veio do JSON da extensão
-      if (!isReal && !curriculum.effectiveTerm) {
+      if (!isReal && !FROM_EXTENSION.has(course.slug)) {
         await db
           .update(schema.curricula)
           .set({ needsReimport: true })

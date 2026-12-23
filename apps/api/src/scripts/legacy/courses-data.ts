@@ -4355,8 +4355,9 @@ export const COURSES_DATA = [
     curriculumStructures: [
       {
         id: '2026.1',
-        period: '2025.1',
-        slug: '2025-1',
+        period: '2026.1',
+        slug: '2026-1',
+        effectiveTerm: '2025.1',
         city: 'SOBRAL - CE',
         isCurrent: true,
         minTotalHours: 4000,

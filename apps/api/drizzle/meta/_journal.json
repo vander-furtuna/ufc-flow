@@ -99,6 +99,13 @@
       "when": 1798058126418,
       "tag": "0013_economics_curriculum_slug",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798068935748,
+      "tag": "0014_psychology_curriculum_code",
+      "breakpoints": true
     }
   ]
 }

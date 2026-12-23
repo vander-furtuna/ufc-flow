@@ -37,6 +37,13 @@ test('sem a data, não arrisca um período', () => {
   expect(getEffectivePeriod(known, [known, unknown])).toBe(null)
 })
 
+test('a vigente com data mostra o período, mesmo com as outras sem', () => {
+  expect(periodsOf('psicologia-ufc-sobral')).toEqual({
+    '2026.1': 'Em vigor desde 2025.1',
+    '2006.2': null,
+  })
+})
+
 test('a grade vigente é a que entrou em vigor por último', () => {
   for (const { name, curriculumStructures } of COURSES_DATA) {
     const dated = curriculumStructures.filter((c) => c.effectiveTerm)
