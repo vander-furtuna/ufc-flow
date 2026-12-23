@@ -7,15 +7,18 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { useCourse } from '@/contexts/course'
 import { useFilter } from '@/contexts/filter'
+import { getSemesters } from '@/utils/get-semesters'
 
 import { ClearButton } from './clear-button'
 import { PopupTrigger } from './popup-trigger'
 
 export function SemesterPopup() {
-  const totalOfSemesters = useMemo(
-    () => Array.from({ length: 10 }, (_, i) => i + 1),
-    [],
+  const { selectedCurriculum } = useCourse()
+  const semesters = useMemo(
+    () => getSemesters(selectedCurriculum?.subjects),
+    [selectedCurriculum],
   )
 
   const { semesterFilter, changeSemesterFilter, setSemesterFilter } =
@@ -51,7 +54,7 @@ export function SemesterPopup() {
           Semestres
         </strong>
         <div className="flex flex-wrap justify-center gap-4">
-          {totalOfSemesters.map((semester) => (
+          {semesters.map((semester) => (
             <fieldset
               key={semester}
               className="flex w-12 items-center justify-start gap-1.5 rounded-md"
