@@ -19750,7 +19750,7 @@ export const COURSES_DATA: Course[] = [
         id: '2023.1A',
         period: '2023.1A',
         slug: '2023-1a',
-        effectiveTerm: '2026.1',
+        effectiveTerm: '2026.2',
         isCurrent: true,
         city: 'SOBRAL - CE',
         minTotalHours: 4272,

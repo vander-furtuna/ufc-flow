@@ -25,8 +25,8 @@ test('cada grade vale até o semestre antes da seguinte', () => {
 
 test('usa a data de entrada em vigor, e não o nome da grade', () => {
   assert.deepEqual(periodsOf('odontologia-ufc-sobral'), {
-    '2023.1A': 'Em vigor desde 2026.1',
-    '2023.1': 'Em vigor de 2023.1 a 2025.2',
+    '2023.1A': 'Em vigor desde 2026.2',
+    '2023.1': 'Em vigor de 2023.1 a 2026.1',
     '2012.2B': 'Em vigor de 2018.2 a 2022.2',
   })
 })
