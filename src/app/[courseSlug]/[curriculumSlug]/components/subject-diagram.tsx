@@ -6,8 +6,9 @@ import { useCourse } from '@/contexts/course'
 import { groupByAlias, useTools } from '@/contexts/tools'
 import { BranchView } from './subject-views/branch-view'
 import { DurationView } from './subject-views/duration-view'
+import { MapView } from './subject-views/map/map-view'
 import { SemesterView } from './subject-views/semester-view'
-import { GearSixIcon, ListIcon } from '@phosphor-icons/react'
+import { GearSixIcon, ListIcon, MapTrifoldIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Tools } from '@/components/tools/tools'
 import { useState } from 'react'
@@ -18,7 +19,7 @@ import { cn } from '@/lib/utils'
 export function SubjectDiagram() {
   const [isToolsOpen, setIsToolsOpen] = useState(false)
 
-  const { filteredSubjects } = useCourse()
+  const { filteredSubjects, selectedCurriculum } = useCourse()
   const { groupBy } = useTools()
 
   return (
@@ -30,7 +31,14 @@ export function SubjectDiagram() {
         )}
       >
         <div className="flex items-center gap-1">
-          <ListIcon weight="bold" className="text-muted-foreground size-5" />
+          {groupBy === 'map' ? (
+            <MapTrifoldIcon
+              weight="bold"
+              className="text-muted-foreground size-5"
+            />
+          ) : (
+            <ListIcon weight="bold" className="text-muted-foreground size-5" />
+          )}
           <strong className="font-clash text-xl font-medium">
             {groupByAlias(groupBy)}
           </strong>
@@ -65,6 +73,13 @@ export function SubjectDiagram() {
       {filteredSubjects.length > 0 ? (
         <div className="flex w-full flex-col items-center justify-start gap-8">
           {groupBy === 'semester' && <SemesterView />}
+          {groupBy === 'map' && selectedCurriculum && (
+            // A chave zera a disciplina e a trilha abertas ao trocar de grade
+            <MapView
+              key={selectedCurriculum.id}
+              curriculum={selectedCurriculum}
+            />
+          )}
           {groupBy === 'branch' && <BranchView />}
           {groupBy === 'duration' && <DurationView />}
         </div>

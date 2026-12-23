@@ -51,6 +51,8 @@ export type Subject = {
   id: string
   code: string
   name: string
+  /** Para o mapa, quando o começo do nome não diferencia a disciplina */
+  shortName?: string
   semester: number
   duration: number
   nature: Nature

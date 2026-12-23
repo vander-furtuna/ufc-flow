@@ -9,11 +9,13 @@ import { cn } from '@/lib/utils'
 
 type ToolsProps = {
   excludeSemester?: boolean
+  excludeMap?: boolean
 } & ComponentProps<'div'>
 
 export function Tools({
   className,
   excludeSemester = false,
+  excludeMap = false,
   ...rest
 }: ToolsProps) {
   const { scrollRef, showLeftShadow, showRightShadow } =
@@ -36,7 +38,7 @@ export function Tools({
       {...rest}
     >
       {!excludeSemester && <SemesterTool />}
-      <GroupByPopup />
+      <GroupByPopup excludeMap={excludeMap} />
       <AvailabilityPopup />
     </div>
   )
