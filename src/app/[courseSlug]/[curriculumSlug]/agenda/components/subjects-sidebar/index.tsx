@@ -122,7 +122,7 @@ export function SubjectsSidebar({
         className="bg-background/70 relative flex h-0 w-full flex-col gap-4 overflow-y-auto py-0 backdrop-blur-md transition-all duration-300 data-[state=expanded]:h-[75dvh]"
         data-state={isMobileMenuExpanded ? 'expanded' : 'collapsed'}
       >
-        <div className="no-scrollbar relative flex size-full flex-col gap-4 overflow-y-auto px-4 py-4 pb-20">
+        <div className="no-scrollbar relative flex size-full flex-col gap-4 overflow-y-auto px-4 py-4 pb-32">
           {isClassLoading && (
             <div className="bg-background/60 absolute inset-0 z-50 flex items-center justify-center backdrop-blur-xs">
               <div className="flex flex-col items-center gap-2">
@@ -176,7 +176,7 @@ export function SubjectsSidebar({
         </div>
         {tabs}
       </div>
-      <div className="no-scrollbar relative flex h-full flex-col gap-4 pb-20 md:overflow-y-auto">
+      <div className="no-scrollbar relative flex h-full flex-col gap-4 pb-32 md:overflow-y-auto">
         {isClassLoading && (
           <div className="bg-background/60 absolute inset-0 z-50 flex items-center justify-center backdrop-blur-xs">
             <div className="flex flex-col items-center gap-2">

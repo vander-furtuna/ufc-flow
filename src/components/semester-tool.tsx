@@ -5,8 +5,10 @@ import {
   CalendarBlankIcon,
   SpinnerIcon,
 } from '@phosphor-icons/react'
+import { useParams } from 'next/navigation'
 
 export function SemesterTool() {
+  const { courseSlug } = useParams()
   const {
     currentSemester,
     currentYear,
@@ -33,21 +35,27 @@ export function SemesterTool() {
           </span>
         </button>
       </SelectSemesterDialog>
-      <div className="bg-border h-4 w-px" />
-      <button
-        className="text-accent-foreground"
-        onClick={handleRefreshSubjectInformations}
-        disabled={isClassLoading}
-      >
-        {isClassLoading ? (
-          <SpinnerIcon
-            weight="bold"
-            className="text-muted-foreground size-4 animate-spin"
-          />
-        ) : (
-          <ArrowsClockwiseIcon weight="bold" className="size-4" />
-        )}
-      </button>
+      {/* Só há turmas para atualizar com um curso aberto */}
+      {courseSlug && (
+        <>
+          <div className="bg-border h-4 w-px" />
+          <button
+            className="text-accent-foreground"
+            aria-label="Atualizar turmas"
+            onClick={handleRefreshSubjectInformations}
+            disabled={isClassLoading}
+          >
+            {isClassLoading ? (
+              <SpinnerIcon
+                weight="bold"
+                className="text-muted-foreground size-4 animate-spin"
+              />
+            ) : (
+              <ArrowsClockwiseIcon weight="bold" className="size-4" />
+            )}
+          </button>
+        </>
+      )}
     </div>
   )
 }

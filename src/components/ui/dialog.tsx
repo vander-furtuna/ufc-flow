@@ -31,14 +31,22 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, ...props }, ref) => (
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    /** `bottom` sobe da base, com a largura toda, para o celular */
+    side?: 'center' | 'bottom'
+  }
+>(({ className, children, side = 'center', ...props }, ref) => (
   <DialogPortal>
-    <DialogOverlay />
+    <DialogOverlay
+      // Mais leve, para o vidro da folha ainda deixar ver o que está atrás
+      className={cn(side === 'bottom' && 'bg-white/45 dark:bg-black/45')}
+    />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
         'bg-background/50 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100%-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 overflow-y-auto rounded-xl border p-6 shadow-lg backdrop-blur-md duration-200 sm:max-w-lg',
+        side === 'bottom' &&
+          'data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom data-[state=closed]:zoom-out-100 data-[state=open]:zoom-in-100 top-auto bottom-0 left-0 z-1000 flex max-h-[88dvh] max-w-full translate-x-0 translate-y-0 flex-col rounded-t-[28px] rounded-b-none border-x-0 border-b-0 duration-300 [&>button:last-child]:top-3! [&>button:last-child]:right-3 [&>button:last-child]:p-2.5',
         className,
       )}
       {...props}

@@ -1,45 +1,151 @@
 'use client'
 
-import { useMemo, type ComponentProps } from 'react'
-import { useHorizontalScrollWithOverlay } from '@/hooks/use-horizontal-scroll-with-overlay'
-import { GroupByPopup } from './popups/group-by'
-import { AvailabilityPopup } from './popups/availability'
-import { SemesterTool } from './popups/semester'
+import {
+  CalendarBlankIcon,
+  ClockIcon,
+  GearSixIcon,
+  MapTrifoldIcon,
+  TagIcon,
+  XIcon,
+} from '@phosphor-icons/react'
+import { useState } from 'react'
+
+import { OptionGroup, type Option } from '@/components/option-group'
+import { OptionsPanel } from '@/components/options-panel'
+import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { useTools } from '@/contexts/tools'
 import { cn } from '@/lib/utils'
+import type { Availability, GroupBy } from '@/types/tools'
+import { getSelectedGradient } from '@/utils/get-gradient-color'
+
+const GROUP_BY_OPTIONS: Option<GroupBy>[] = [
+  {
+    value: 'semester',
+    label: 'Semestre',
+    icon: <CalendarBlankIcon weight="bold" className="size-5" />,
+  },
+  {
+    value: 'map',
+    label: 'Mapa',
+    icon: <MapTrifoldIcon weight="bold" className="size-5" />,
+  },
+  {
+    value: 'branch',
+    label: 'Vertente',
+    icon: <TagIcon weight="bold" className="size-5" />,
+  },
+  {
+    value: 'duration',
+    label: 'Duração',
+    icon: <ClockIcon weight="bold" className="size-5" />,
+  },
+]
+
+const AVAILABILITY_OPTIONS: Option<Availability>[] = [
+  { value: 'all', label: 'Todas' },
+  { value: 'available', label: 'Disponíveis' },
+  { value: 'unavailable', label: 'Indisponíveis' },
+]
 
 type ToolsProps = {
-  excludeSemester?: boolean
+  /** O mapa não cabe na lista da agenda */
   excludeMap?: boolean
-} & ComponentProps<'div'>
+  /** Só o ícone, para cabeçalhos estreitos */
+  isCompact?: boolean
+}
 
-export function Tools({
-  className,
-  excludeSemester = false,
-  excludeMap = false,
-  ...rest
-}: ToolsProps) {
-  const { scrollRef, showLeftShadow, showRightShadow } =
-    useHorizontalScrollWithOverlay<HTMLDivElement>()
+/** Opções de visualização: como agrupar e quais disciplinas mostrar */
+export function Tools({ excludeMap = false, isCompact = false }: ToolsProps) {
+  const [isOpen, setIsOpen] = useState(false)
+  const {
+    groupBy,
+    selectGroupBy,
+    availability,
+    selectAvailability,
+    highlightUnavailable,
+    setHighlightUnavailable,
+  } = useTools()
 
-  const maskImage = useMemo(() => {
-    return `linear-gradient(to right, rgba(0, 0, 0, 0) ${showLeftShadow ? '2%' : '0%'}, rgba(0, 0, 0, 1) ${showLeftShadow ? '10%' : '0%'}, rgba(0, 0, 0, 1) ${showRightShadow ? '90%' : '100%'}, rgba(0, 0, 0, 0)  ${showRightShadow ? '98%' : '100%'})`
-  }, [showLeftShadow, showRightShadow])
+  const groupByOptions = GROUP_BY_OPTIONS.filter(
+    ({ value }) => !excludeMap || value !== 'map',
+  )
 
   return (
-    <div
-      className={cn(
-        'no-scrollbar relative z-100 flex w-full items-center gap-1.5 overflow-x-auto',
-        className,
+    <div className="flex shrink-0 items-center gap-1.5">
+      {availability !== 'all' && (
+        <button
+          type="button"
+          onClick={() => selectAvailability('all')}
+          aria-label="Voltar a mostrar todas as disciplinas"
+          className="flex h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-[#020618] transition-transform active:scale-95"
+          style={{ background: getSelectedGradient() }}
+        >
+          {
+            AVAILABILITY_OPTIONS.find(({ value }) => value === availability)
+              ?.label
+          }
+          <XIcon weight="bold" className="size-3" />
+        </button>
       )}
-      ref={scrollRef}
-      style={{
-        maskImage,
-      }}
-      {...rest}
-    >
-      {!excludeSemester && <SemesterTool />}
-      <GroupByPopup excludeMap={excludeMap} />
-      <AvailabilityPopup />
+
+      <OptionsPanel
+        title="Visualização"
+        isOpen={isOpen}
+        onOpenChange={setIsOpen}
+        side="bottom"
+        align="end"
+        className="w-96"
+        trigger={
+          <Button
+            size="icon"
+            variant="ghost"
+            aria-label="Visualização"
+            className={cn(
+              'group rounded-full',
+              !isCompact &&
+                'sm:bg-accent sm:border-border sm:w-auto sm:gap-1.5 sm:border sm:px-3.5',
+            )}
+          >
+            <GearSixIcon
+              weight="bold"
+              className="size-5 transition-transform group-data-[state=open]:rotate-90"
+            />
+            {!isCompact && (
+              <span className="hidden text-[13px] sm:inline">Visualização</span>
+            )}
+          </Button>
+        }
+      >
+        <OptionGroup
+          title="Agrupar por"
+          isSingle
+          columns={groupByOptions.length}
+          options={groupByOptions}
+          selected={[excludeMap && groupBy === 'map' ? 'semester' : groupBy]}
+          onToggle={selectGroupBy}
+        />
+        <div className="flex flex-col gap-2">
+          <OptionGroup
+            title="Disponibilidade"
+            isSingle
+            options={AVAILABILITY_OPTIONS}
+            selected={[availability]}
+            onToggle={selectAvailability}
+          />
+          <div className="flex min-h-11 items-center justify-between gap-3 text-sm">
+            <span id="highlight-unavailable">
+              Destacar disciplinas indisponíveis
+            </span>
+            <Switch
+              aria-labelledby="highlight-unavailable"
+              checked={highlightUnavailable}
+              onCheckedChange={setHighlightUnavailable}
+              className="data-[state=checked]:bg-cyan-400"
+            />
+          </div>
+        </div>
+      </OptionsPanel>
     </div>
   )
 }
