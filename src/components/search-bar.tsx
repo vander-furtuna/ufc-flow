@@ -3,7 +3,8 @@
 import { useParams } from 'next/navigation'
 import { useFilter } from '@/contexts/filter'
 import { AppSearchBar } from './app-search-bar'
-import { CurriculumFilterToolbar } from './filter/curriculum-filter-toolbar'
+import { ActiveFilters } from './filter/active-filters'
+import { CurriculumFilterPanel } from './filter/curriculum-filter-panel'
 
 export type SearchBarProps = {
   className?: string
@@ -22,7 +23,8 @@ export function SearchBar({
       ? `/${courseSlug}/${curriculumSlug}`
       : undefined
 
-  const { isFiltersActive, queryFilter, changeQueryFilter } = useFilter()
+  const { isFiltersActive, filterCount, queryFilter, changeQueryFilter } =
+    useFilter()
 
   return (
     <AppSearchBar
@@ -34,7 +36,9 @@ export function SearchBar({
       baseHref={baseHref}
       currentNavId="grade"
       isFilterActive={isFiltersActive}
-      filterToolbar={<CurriculumFilterToolbar />}
+      filterCount={filterCount}
+      FilterPanel={CurriculumFilterPanel}
+      activeFilters={<ActiveFilters />}
     />
   )
 }

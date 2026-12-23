@@ -6,6 +6,8 @@ import { createPortal } from 'react-dom'
 
 import { FloyCard, FloyCardAction } from '@/components/floy'
 import { useCourse } from '@/contexts/course'
+import { useFilter } from '@/contexts/filter'
+import { cn } from '@/lib/utils'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import {
   dismissFloyTip,
@@ -32,6 +34,7 @@ type MapFloyTipProps = {
  */
 export function MapFloyTip({ isMapOpen, onShowMap }: MapFloyTipProps) {
   const { selectedSubject } = useCourse()
+  const { filterCount } = useFilter()
   const isWide = useMediaQuery('(min-width: 640px)')
   const [phase, setPhase] = useState<Phase>(() =>
     // A apresentação do Floy vem antes: o Mapa fica para a próxima visita
@@ -66,7 +69,13 @@ export function MapFloyTip({ isMapOpen, onShowMap }: MapFloyTipProps) {
   // Fora da seção: ela é um `@container`, que em alguns navegadores prende os
   // elementos fixos
   return createPortal(
-    <div className="pointer-events-none fixed right-4 bottom-26 left-4 z-50 flex justify-end sm:right-10 sm:left-auto">
+    <div
+      className={cn(
+        'pointer-events-none fixed right-4 bottom-26 left-4 z-50 flex justify-end sm:right-10 sm:left-auto',
+        // Acima dos filtros marcados
+        filterCount > 0 && 'bottom-39',
+      )}
+    >
       <AnimatePresence>
         {isVisible && (
           <FloyCard
@@ -95,14 +104,14 @@ export function MapFloyTip({ isMapOpen, onShowMap }: MapFloyTipProps) {
             {isMapOpen ? (
               <>
                 Toque em uma disciplina para ver o que ela exige e o que ela
-                libera. Para trocar de visão, use <b>Agrupar por</b>, na
+                libera. Para trocar de visão, use <b>Visualização</b>, na
                 engrenagem.
               </>
             ) : (
               <>
                 Veja o curso inteiro por semestre e vertente, e descubra como
-                uma disciplina leva a outra. Fica na engrenagem, em{' '}
-                <b>Agrupar por</b>.
+                uma disciplina leva a outra. Fica em <b>Visualização</b>, na
+                engrenagem.
               </>
             )}
           </FloyCard>

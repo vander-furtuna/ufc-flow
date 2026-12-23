@@ -1,14 +1,28 @@
 'use client'
 
 import { FunnelSimpleIcon, XIcon } from '@phosphor-icons/react'
-import { useState, useRef, useEffect, type ReactNode } from 'react'
+import {
+  useState,
+  useRef,
+  useEffect,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { AnimatePresence } from 'motion/react'
 import { Glow } from './glow'
 import { ToolBar } from './toolbar'
 import { NavMenu } from './nav-menu'
 import { cn } from '@/lib/utils'
+import { getSelectedGradient } from '@/utils/get-gradient-color'
 import { FloyMini } from '@/components/floy'
 import { useSearchFloy } from '@/hooks/use-search-floy'
+
+export type FilterPanelProps = {
+  trigger: ReactNode
+  isOpen: boolean
+  onOpenChange: (isOpen: boolean) => void
+  anchorRef: RefObject<HTMLElement | null>
+}
 
 export type AppSearchBarProps = {
   placeholder?: string
@@ -20,6 +34,11 @@ export type AppSearchBarProps = {
   isFilterActive?: boolean
   filterIcon?: ReactNode
   filterToolbar?: ReactNode
+  /** No lugar da `filterToolbar`: abre os filtros em um painel */
+  FilterPanel?: (props: FilterPanelProps) => ReactNode
+  /** Os filtros marcados, à vista acima da busca */
+  activeFilters?: ReactNode
+  filterCount?: number
   onFilterClick?: () => void
   className?: string
   glowColor?: string
@@ -37,6 +56,9 @@ export function AppSearchBar({
   isFilterActive = false,
   filterIcon,
   filterToolbar,
+  FilterPanel,
+  activeFilters,
+  filterCount = 0,
   onFilterClick,
   className,
   glowColor = '#22d3ee',
@@ -79,15 +101,17 @@ export function AppSearchBar({
       }
     }
 
-    if (optionsMode !== 'closed') {
+    // O painel de filtros cuida do próprio fechamento
+    const isPanelOpen = FilterPanel && optionsMode === 'filters'
+    if (optionsMode !== 'closed' && !isPanelOpen) {
       document.addEventListener('mousedown', handleClickOutside)
       return () => {
         document.removeEventListener('mousedown', handleClickOutside)
       }
     }
-  }, [optionsMode])
+  }, [optionsMode, FilterPanel])
 
-  const hasFilter = Boolean(filterToolbar || onFilterClick)
+  const hasFilter = Boolean(filterToolbar || FilterPanel || onFilterClick)
 
   const handleFilterButtonClick = () => {
     if (onFilterClick && !filterToolbar) {
@@ -96,6 +120,44 @@ export function AppSearchBar({
       handleSelectMode('filters')
     }
   }
+
+  const filterButton = (
+    <button
+      type="button"
+      // Com o painel, quem abre e fecha é ele
+      onClick={FilterPanel ? undefined : handleFilterButtonClick}
+      className={cn(
+        'text-accent-foreground/80 hover:text-accent-foreground cursor-pointer transition-all ease-in-out active:scale-90',
+        FilterPanel &&
+          'z-1 -mr-1.5 flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-full px-2',
+        filterCount > 0 && 'px-3 text-[#020618]! hover:text-[#020618]',
+      )}
+      style={
+        filterCount > 0 ? { background: getSelectedGradient() } : undefined
+      }
+      aria-label={
+        filterCount > 0
+          ? `Filtros, ${filterCount} ${filterCount === 1 ? 'marcado' : 'marcados'}`
+          : 'Opções de filtro'
+      }
+    >
+      {filterIcon || (
+        <FunnelSimpleIcon
+          weight="bold"
+          data-state={
+            isFilterActive || optionsMode === 'filters' ? 'active' : 'default'
+          }
+          className={cn(
+            'size-5 sm:size-6',
+            filterCount === 0 && 'data-[state=active]:text-foreground',
+          )}
+        />
+      )}
+      {filterCount > 0 && (
+        <span className="text-sm font-semibold">{filterCount}</span>
+      )}
+    </button>
+  )
 
   return (
     <div
@@ -111,6 +173,9 @@ export function AppSearchBar({
       <AnimatePresence>
         {optionsMode === 'filters' && filterToolbar && (
           <ToolBar>{filterToolbar}</ToolBar>
+        )}
+        {optionsMode === 'closed' && activeFilters && filterCount > 0 && (
+          <ToolBar className="p-1.5">{activeFilters}</ToolBar>
         )}
       </AnimatePresence>
 
@@ -168,24 +233,18 @@ export function AppSearchBar({
           {hasFilter && (
             <>
               <div className="bg-muted-foreground/50 h-4 w-px shrink-0" />
-              <button
-                type="button"
-                onClick={handleFilterButtonClick}
-                className="text-accent-foreground/80 hover:text-accent-foreground cursor-pointer transition-all ease-in-out active:scale-90"
-                aria-label="Opções de filtro"
-              >
-                {filterIcon || (
-                  <FunnelSimpleIcon
-                    weight="bold"
-                    data-state={
-                      isFilterActive || optionsMode === 'filters'
-                        ? 'active'
-                        : 'default'
-                    }
-                    className="data-[state=active]:text-foreground size-5 sm:size-6"
-                  />
-                )}
-              </button>
+              {FilterPanel ? (
+                <FilterPanel
+                  trigger={filterButton}
+                  isOpen={optionsMode === 'filters'}
+                  onOpenChange={(open) =>
+                    setOptionsMode(open ? 'filters' : 'closed')
+                  }
+                  anchorRef={containerRef}
+                />
+              ) : (
+                filterButton
+              )}
 
               <Glow
                 data-state={isFilterActive ? 'active' : 'inactive'}
