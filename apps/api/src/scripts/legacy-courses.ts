@@ -31,6 +31,8 @@ type LegacySubject = {
   branch: string[]
   prerequisites: string[]
   equivalences: string[]
+  // Quando a lista não basta: o SIGAA exige disciplinas juntas (`E`)
+  equivalenceExpr?: RequirementExpr
   corequisites: string[]
   details?: { aula: number; lab: number; ead: number; ext: number; cr: number }
   branchRelations?: { branchId: string; nature: LegacyNature }[]
@@ -44,6 +46,8 @@ type LegacyBranch = {
   parentBranchId?: string
   minHours?: number
   minComponents?: number
+  maxComponents?: number
+  note?: string
 }
 
 export type LegacyCurriculum = {
@@ -51,6 +55,8 @@ export type LegacyCurriculum = {
   slug: string
   city: string
   isCurrent?: boolean
+  // Período de entrada em vigor, só quando conferido no SIGAA (D35)
+  effectiveTerm?: string
   minTotalHours: number
   maxTotalHours?: number
   mandatoryHours?: number
@@ -128,7 +134,7 @@ export function legacyToImport(
     course: { sigaaId: course.id, name: courseName, recognition: 'MANUAL' },
     curriculum: {
       code: curriculum.period,
-      effectiveTerm: curriculum.period,
+      effectiveTerm: curriculum.effectiveTerm ?? curriculum.period,
       sigaaId: null,
       matrixName: `${courseName} - ${curriculum.city.replace(/\s*-\s*CE$/, '')}`,
       unitName: sigaa?.unitName ?? null,
@@ -157,14 +163,14 @@ export function legacyToImport(
           : null,
       type: branch.type ?? 'SLOPE',
       name: branch.name,
-      description: null,
+      description: branch.note ?? null,
       sigaaCode: null,
       color: isHexColor(branch.color) ? branch.color : null,
       mandatoryHours: null,
       minHours: branch.minHours ?? null,
       maxHours: null,
       minComponents: branch.minComponents ?? null,
-      maxComponents: null,
+      maxComponents: branch.maxComponents ?? null,
     })),
     subjects: curriculum.subjects.map((subject) => {
       const details = subject.details
@@ -193,7 +199,9 @@ export function legacyToImport(
         nature: natureOf(subject.nature),
         prerequisites: listToExpr(subject.prerequisites, 'and'),
         corequisites: listToExpr(subject.corequisites, 'and'),
-        equivalences: listToExpr(subject.equivalences, 'or'),
+        equivalences: subject.equivalenceExpr
+          ? normalizeRequirement(subject.equivalenceExpr)
+          : listToExpr(subject.equivalences, 'or'),
         branches: links.filter(
           (link, index) =>
             branchIds.has(link.key) &&

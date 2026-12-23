@@ -9,6 +9,7 @@ import {
 } from '@phosphor-icons/react'
 import { Pill } from '../../components/sidebar/pill'
 import { capitalizeWords } from '@/utils/capitalize-words'
+import { useCourse } from '@/contexts/course'
 import { cn } from '@/lib/utils'
 import { useCallback, useState } from 'react'
 import type { Branch, Subject } from '@/types/course'
@@ -34,6 +35,7 @@ export function SubjectDetailsPainel({
   const [isInfoPanelOpen, setIsInfoPanelOpen] = useState(true)
   const params = useParams<{ courseSlug?: string; curriculumSlug?: string }>()
   const { courseSlug, curriculumSlug } = params
+  const { unscheduledElectives } = useCourse()
 
   const colors =
     branches
@@ -99,11 +101,13 @@ export function SubjectDetailsPainel({
             label={capitalizeWords(subject.nature)}
             colors={glowColor}
           />
-          <Pill
-            Icon={<CalendarBlankIcon weight="bold" className="size-4" />}
-            label={`${subject.semester}º`}
-            colors={glowColor}
-          />
+          {!unscheduledElectives.has(subject.code) && (
+            <Pill
+              Icon={<CalendarBlankIcon weight="bold" className="size-4" />}
+              label={`${subject.semester}º`}
+              colors={glowColor}
+            />
+          )}
           <Pill
             Icon={<ClockIcon weight="bold" className="size-4" />}
             label={`${subject.duration}h`}

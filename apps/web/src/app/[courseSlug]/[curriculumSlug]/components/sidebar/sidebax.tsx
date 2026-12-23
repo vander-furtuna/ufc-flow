@@ -16,6 +16,8 @@ import { toast } from 'sonner'
 import { Glow } from '@/components/glow'
 import { useCourse } from '@/contexts/course'
 import { useFilter } from '@/contexts/filter'
+import { useTools } from '@/contexts/tools'
+import { cn } from '@/lib/utils'
 import { getGlowColor } from '@/utils/get-glow-color'
 import { useDownloadAsPNG } from '@/hooks/use-download-as-png'
 import { capitalizeWords } from '@/utils/capitalize-words'
@@ -33,6 +35,7 @@ export function Sidebar() {
   const router = useRouter()
 
   const { elementRef, downloadPNG, isLoading } = useDownloadAsPNG()
+  const { groupBy } = useTools()
 
   const {
     branchFilter,
@@ -44,8 +47,12 @@ export function Sidebar() {
     setSemesterFilter,
     setDurationFilter,
   } = useFilter()
-  const { selectedSubject, selectedCurriculum, setSelectedSubject } =
-    useCourse()
+  const {
+    selectedSubject,
+    selectedCurriculum,
+    setSelectedSubject,
+    unscheduledElectives,
+  } = useCourse()
 
   const colors =
     selectedCurriculum?.branchs
@@ -102,7 +109,11 @@ export function Sidebar() {
 
   return (
     <aside
-      className="group/sidebar fixed right-0 z-100 h-full w-0 shrink-0 overflow-hidden opacity-0 transition-all duration-300 ease-in-out data-[state=open]:w-full data-[state=open]:opacity-100 md:relative md:z-10 data-[state=open]:md:w-80"
+      className={cn(
+        'group/sidebar fixed right-0 z-100 h-full w-0 shrink-0 overflow-hidden opacity-0 transition-all duration-300 ease-in-out data-[state=open]:w-full data-[state=open]:opacity-100 md:relative md:z-10 data-[state=open]:md:w-80',
+        // O mapa usa a largura toda: os detalhes abrem por cima dele
+        groupBy === 'map' && 'md:fixed md:top-0 md:right-6 md:z-30',
+      )}
       data-state={selectedSubject ? 'open' : 'closed'}
     >
       <div className="fixed h-dvh w-full shrink-0 transition-all duration-300 ease-in-out group-data-[state=closed]/sidebar:w-0 md:w-80 md:py-8">
@@ -172,13 +183,19 @@ export function Sidebar() {
                   isActive={natureFilter.includes(selectedSubject.nature)}
                   onClick={() => setNatureFilter([selectedSubject.nature])}
                 />
-                <Pill
-                  Icon={<CalendarBlankIcon weight="bold" className="size-4" />}
-                  label={`${selectedSubject.semester}º`}
-                  colors={glowColor}
-                  isActive={semesterFilter.includes(selectedSubject.semester)}
-                  onClick={() => setSemesterFilter([selectedSubject.semester])}
-                />
+                {!unscheduledElectives.has(selectedSubject.code) && (
+                  <Pill
+                    Icon={
+                      <CalendarBlankIcon weight="bold" className="size-4" />
+                    }
+                    label={`${selectedSubject.semester}º`}
+                    colors={glowColor}
+                    isActive={semesterFilter.includes(selectedSubject.semester)}
+                    onClick={() =>
+                      setSemesterFilter([selectedSubject.semester])
+                    }
+                  />
+                )}
                 <Pill
                   Icon={<ClockIcon weight="bold" className="size-4" />}
                   label={`${selectedSubject.duration}h`}

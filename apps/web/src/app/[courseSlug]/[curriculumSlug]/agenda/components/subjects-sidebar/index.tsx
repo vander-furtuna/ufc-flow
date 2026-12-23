@@ -147,7 +147,7 @@ export function SubjectsSidebar({
         className="relative flex h-0 w-full flex-col gap-4 overflow-y-auto bg-background/70 py-0 backdrop-blur-md transition-all duration-300 data-[state=expanded]:h-[75dvh]"
         data-state={isMobileMenuExpanded ? 'expanded' : 'collapsed'}
       >
-        <div className="relative flex size-full no-scrollbar flex-col gap-4 overflow-y-auto px-4 py-4 pb-20">
+        <div className="relative flex size-full no-scrollbar flex-col gap-4 overflow-y-auto px-4 py-4 pb-32">
           {isClassLoading && <ClassesLoading />}
           <CourseHeader isMobile onShowExtras={showExtras} />
           <SidebarTabsList extraCount={extraCount} />
@@ -196,7 +196,7 @@ export function SubjectsSidebar({
         </div>
         <SidebarTabsList extraCount={extraCount} />
       </div>
-      <div className="relative flex h-full no-scrollbar flex-col gap-4 pt-4 pb-20 md:overflow-y-auto">
+      <div className="relative flex h-full no-scrollbar flex-col gap-4 pt-4 pb-32 md:overflow-y-auto">
         {isClassLoading && <ClassesLoading />}
         <ScheduleWarnings />
         <SidebarPanels />

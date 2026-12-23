@@ -10,6 +10,7 @@ import type {
   SubjectType as ApiSubjectType,
 } from '@ufc-flow/contracts'
 
+import { SUBJECT_SHORT_NAMES } from '@/data/subject-short-names'
 import type {
   Branch,
   Course,
@@ -76,6 +77,9 @@ function toSubject(
     id: subject.subjectId,
     code: subject.code,
     name: subject.name,
+    ...(SUBJECT_SHORT_NAMES[subject.code]
+      ? { shortName: SUBJECT_SHORT_NAMES[subject.code] }
+      : {}),
     semester: subject.semester ?? lastSemester,
     duration: subject.workloadHours,
     nature: natureOf(subject),
@@ -113,6 +117,10 @@ function toBranch(branch: CurriculumDetail['branches'][number]): Branch {
     ...(branch.minComponents !== null
       ? { minComponents: branch.minComponents }
       : {}),
+    ...(branch.maxComponents !== null
+      ? { maxComponents: branch.maxComponents }
+      : {}),
+    ...(branch.description ? { note: branch.description } : {}),
   }
 }
 
@@ -131,6 +139,10 @@ function toStructure(
     slug: curriculum.slug,
     city,
     isCurrent: curriculum.isCurrent,
+    // Sem reimportar, o vigor de uma EC antiga é só uma cópia do nome (D109)
+    ...(curriculum.needsReimport
+      ? {}
+      : { effectiveTerm: curriculum.effectiveTerm }),
     minTotalHours: header.minTotalHours,
     ...(header.maxTotalHours !== null
       ? { maxTotalHours: header.maxTotalHours }

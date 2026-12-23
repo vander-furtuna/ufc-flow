@@ -1,10 +1,15 @@
 import { useCourse } from '@/contexts/course'
+import { getDurations } from '@/utils/subject-groups'
+import { useMemo } from 'react'
 import { SubjectViewBase } from './subject-view-base'
-
-const durations = [32, 48, 64, 160]
 
 export function DurationView() {
   const { filteredSubjects } = useCourse()
+
+  const durations = useMemo(
+    () => getDurations(filteredSubjects),
+    [filteredSubjects],
+  )
 
   return durations.map((duration) => {
     if (filteredSubjects.some((course) => course.duration === duration)) {

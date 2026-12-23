@@ -1,5 +1,6 @@
 import { useCourse } from '@/contexts/course'
 import { NATURE_CONFIG } from '@/data/colors'
+import { getChoiceRule } from '@/utils/subject-groups'
 import { useMemo } from 'react'
 import { SubjectViewBase } from './subject-view-base'
 
@@ -32,6 +33,7 @@ export function BranchView() {
           <SubjectViewBase
             key={branch.id}
             title={branch.name}
+            description={getChoiceRule(branch, selectedCurriculum)}
             subjects={selectedCurriculum?.subjects
               .filter((subject) => subject.branch.includes(branch.id))
               .sort((a, b) => a.semester - b.semester)}

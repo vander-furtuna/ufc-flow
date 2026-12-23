@@ -1,6 +1,11 @@
 import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 
+import {
+  SAVED_COURSE_COOKIE,
+  SAVED_COURSE_COOKIE_OPTIONS,
+} from '@/config/saved-course'
+
 export async function POST(request: Request) {
   try {
     // 1. Recebe os dados do corpo da requisição
@@ -18,12 +23,7 @@ export async function POST(request: Request) {
     const cookieStore = await cookies()
 
     // 3. Define o cookie
-    cookieStore.set('meu_cookie_slug', slug, {
-      httpOnly: true, // Segurança: impede acesso via JavaScript no navegador (document.cookie)
-      secure: process.env.NODE_ENV === 'production', // Apenas HTTPS em produção
-      maxAge: 60 * 60 * 24 * 7, // Duração: 1 semana (em segundos)
-      path: '/', // Disponível em toda a aplicação
-    })
+    cookieStore.set(SAVED_COURSE_COOKIE, slug, SAVED_COURSE_COOKIE_OPTIONS)
 
     return NextResponse.json({ message: 'Slug salvo com sucesso!' })
   } catch {

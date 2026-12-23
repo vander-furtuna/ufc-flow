@@ -37,6 +37,8 @@ type FilterContextProps = {
   setNatureFilter: (nature: string[]) => void
 
   isFiltersActive: boolean
+  /** Quantas opções estão marcadas, sem contar a busca */
+  filterCount: number
   clearAllFilters: () => void
   isFiltersLoaded: boolean
 }
@@ -198,15 +200,12 @@ export function FilterProvider({ children }: { children: React.ReactNode }) {
     setNatureFilter([])
   }, [])
 
-  const isFiltersActive = useMemo(() => {
-    return (
-      queryFilter !== '' ||
-      durationFilter.length > 0 ||
-      branchFilter.length > 0 ||
-      natureFilter.length > 0 ||
-      semesterFilter.length > 0
-    )
-  }, [queryFilter, durationFilter, branchFilter, natureFilter, semesterFilter])
+  const filterCount =
+    durationFilter.length +
+    branchFilter.length +
+    natureFilter.length +
+    semesterFilter.length
+  const isFiltersActive = queryFilter !== '' || filterCount > 0
 
   const value = useMemo(
     () => ({
@@ -230,6 +229,7 @@ export function FilterProvider({ children }: { children: React.ReactNode }) {
       setNatureFilter,
 
       isFiltersActive,
+      filterCount,
       clearAllFilters,
       isFiltersLoaded,
     }),
@@ -254,6 +254,7 @@ export function FilterProvider({ children }: { children: React.ReactNode }) {
       setNatureFilter,
 
       isFiltersActive,
+      filterCount,
       clearAllFilters,
       isFiltersLoaded,
     ],

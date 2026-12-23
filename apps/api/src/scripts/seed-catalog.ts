@@ -26,10 +26,11 @@ import { RandomIdGenerator } from '../shared/infrastructure/random-id-generator'
 import { SystemClock } from '../shared/infrastructure/system-clock'
 import { legacyToImport, loadLegacyCourses } from './legacy-courses'
 
-// Leva os 6 cursos e as 9 ECs do legacy/courses-data.ts para o banco
+// Leva os 8 cursos e as 14 ECs do legacy/courses-data.ts para o banco
 // pelo mesmo pipeline da extensão (importar, resolver pontos, publicar).
-// Eng. de Computação 2006.2 usa a fixture real do SIGAA, com os OU; as
-// demais ficam marcadas para reimportação. Idempotente: pula o que existe.
+// Eng. de Computação 2006.2 usa a fixture real do SIGAA, com os OU. As de
+// Medicina e Odontologia saíram do JSON da extensão; as demais ficam marcadas
+// para reimportação. Idempotente: pula o que existe.
 // Rode depois do seed:admin.
 //   pnpm --filter @ufc-flow/api seed:catalog
 
@@ -141,8 +142,7 @@ try {
               : 'KEEP_CATALOG'
         await resolve.execute(admin, view.id, point.key, resolution)
       }
-      // As URLs de hoje não mudam: o slug do front vale, mesmo quando não
-      // bate com o código (Ciências Econômicas 2025.1 está em /2005-1)
+      // As URLs de hoje não mudam: vale o slug do front
       if (managed.header.slug !== curriculum.slug) {
         await updateCurriculum.execute(admin, id, { slug: curriculum.slug })
       }
@@ -153,7 +153,8 @@ try {
       ) {
         await markCurrent.execute(admin, id)
       }
-      if (!isReal) {
+      // O vigor conferido indica que a EC veio do JSON da extensão
+      if (!isReal && !curriculum.effectiveTerm) {
         await db
           .update(schema.curricula)
           .set({ needsReimport: true })

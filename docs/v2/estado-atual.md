@@ -261,6 +261,11 @@ A `main` foi apagada no remoto (D20). As branches já mescladas ficam por enquan
   - Seletor de semestre igual ao da grade, com o botão de atualizar as turmas ao lado; sai o campo "Semestre letivo".
   - No celular, o sino e o menu da conta ficam na gaveta, ao lado do nome; os avisos ficam abaixo das abas, como no desktop.
 - **Logos comemorativos** (branch `feature/logos-comemorativos-v2`, D108): bola de Natal e fogos de ano novo no logo e no ícone da aba, trocando sozinhos por data. Mesma mudança do PR #124 da v1.
+- **Mudanças de dezembro da v1** (branch `feature/sync-v1-dezembro`, D109 a D111), dos PRs #126 a #132 da v1:
+  - Medicina e Odontologia no seed (5 ECs) e o endereço `/ciencias-economicas/2025-1`, com migration e redirecionamento.
+  - Visão Mapa, com a apresentação do Floy, seção "Optativas", grupos de escolha e painéis de filtros e visualização.
+  - Nova seleção de curso. Diferente da v1, o curso do estudante vem da matrícula quando ela existe.
+  - No celular, o cabeçalho da grade mostra só o símbolo do Flow, para caberem o semestre, o sino e a conta.
 - **Modelagem v2 fechada** ([modelagem.md](modelagem.md)), com 97 decisões (D1–D97) e 11 lacunas resolvidas (L1–L11).
 - **39 telas desenhadas** para desktop, mobile e extensão ([telas.md](telas.md)).
 
