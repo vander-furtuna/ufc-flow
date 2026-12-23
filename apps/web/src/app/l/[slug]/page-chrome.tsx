@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 
+import { Logo } from '@/components/logo'
 import { useFeatures } from '@/contexts/features'
 import { useCanManageHub } from '@/lib/hub/use-hub'
 import { countViewAction } from '@/lib/link-page/link-page-actions'
@@ -84,7 +85,7 @@ export function PageBar({
   return (
     <div className="flex items-center justify-between gap-2">
       <Link href={api ? `/${courseSlug}/hub` : '/'} className={pill}>
-        <img src="/icon.svg" alt="" width={20} height={20} className="size-5" />
+        <Logo iconOnly className="size-5" />
         <span className="hidden sm:inline">
           {api ? 'Hub do curso' : 'UFC Flow'}
         </span>
