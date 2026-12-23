@@ -1,5 +1,12 @@
 export type CourseIconName =
-  'cpu' | 'zap' | 'brain' | 'coins' | 'dollar-sign' | 'music' | (string & {})
+  | 'cpu'
+  | 'zap'
+  | 'brain'
+  | 'coins'
+  | 'dollar-sign'
+  | 'music'
+  | 'tooth'
+  | (string & {})
 
 export type Nature =
   | 'OBRIGATÓRIA'
