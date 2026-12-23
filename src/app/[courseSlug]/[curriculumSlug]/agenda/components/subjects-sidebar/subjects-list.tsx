@@ -12,25 +12,23 @@ import { Button } from '@/components/ui/button'
 import { ChecksIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import {
+  getChoiceRule,
   getDurations,
-  getRequiredElectiveHours,
-  getSemesters,
+  getSemesterSections,
 } from '@/utils/subject-groups'
 import { useMemo } from 'react'
 import { VisualSettings } from './visual-settings'
 
 type SubjectGroup = {
   key: string
+  kind?: 'semester' | 'choice' | 'electives'
   title: string
   description?: string
   subjects: (Subject & { isActive: boolean })[]
 }
 
-const ELECTIVES_KEY = 'electives'
-
 export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
-  const { filteredSubjects, selectedCurriculum, unscheduledElectives } =
-    useCourse()
+  const { filteredSubjects, selectedCurriculum } = useCourse()
   const { groupBy, availability, highlightUnavailable } = useTools()
   const { currentClassGroup } = useClass()
   const { completedSubjects, toggleSubjectsCompleted } = useSchedule()
@@ -67,44 +65,11 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
     })[]
   }, [filteredSubjects, availability, currentClassGroup, highlightUnavailable])
 
-  const groups = useMemo(() => {
+  const groups = useMemo((): SubjectGroup[] => {
     if (!mappedSubjects) return []
 
     if (groupBy === 'semester') {
-      const scheduledSubjects = mappedSubjects.filter(
-        (subject) => !unscheduledElectives.has(subject.code),
-      )
-      const electives = mappedSubjects.filter((subject) =>
-        unscheduledElectives.has(subject.code),
-      )
-      const requiredHours = getRequiredElectiveHours(selectedCurriculum)
-
-      const semesterGroups = getSemesters(scheduledSubjects)
-        .map((period) => {
-          const subjectsInPeriod = scheduledSubjects.filter(
-            (subject) => subject.semester === period,
-          )
-          if (subjectsInPeriod.length === 0) return null
-          return {
-            key: `semester-${period}`,
-            title: `${period}º Período`,
-            subjects: subjectsInPeriod,
-          }
-        })
-        .filter((g) => g !== null) as SubjectGroup[]
-
-      if (electives.length === 0) return semesterGroups
-      return [
-        ...semesterGroups,
-        {
-          key: ELECTIVES_KEY,
-          title: 'Optativas',
-          description:
-            requiredHours &&
-            `O curso exige pelo menos ${requiredHours} h de optativas.`,
-          subjects: electives,
-        },
-      ] as SubjectGroup[]
+      return getSemesterSections(mappedSubjects, selectedCurriculum)
     }
 
     if (groupBy === 'branch') {
@@ -139,6 +104,7 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
           return {
             key: `branch-${branch.id}`,
             title: branch.name,
+            description: getChoiceRule(branch, selectedCurriculum),
             subjects: subjectsInBranch,
           }
         })
@@ -164,13 +130,13 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
     }
 
     return []
-  }, [mappedSubjects, groupBy, selectedCurriculum, unscheduledElectives])
+  }, [mappedSubjects, groupBy, selectedCurriculum])
 
   return (
     <>
       <VisualSettings />
 
-      {groups.map(({ key, title, description, subjects }) => {
+      {groups.map(({ key, kind, title, description, subjects }) => {
         const subjectCodes = subjects.map((s) => s.code)
         const areAllCompleted =
           subjectCodes.length > 0 &&
@@ -179,7 +145,7 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
         return (
           <div key={key} className="flex w-full flex-col gap-2">
             <div className="relative flex w-full items-center gap-3">
-              <h3 className="text-foreground/85 font-clash text-xl font-semibold tracking-wider text-nowrap uppercase">
+              <h3 className="text-foreground/85 font-clash text-xl font-semibold tracking-wider text-balance uppercase">
                 {title}
               </h3>
               {showLine && (
@@ -187,7 +153,7 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
                   <Line />
                 </div>
               )}
-              {groupBy === 'semester' && key !== ELECTIVES_KEY && (
+              {kind === 'semester' && (
                 <Button
                   variant="ghost"
                   size="sm"

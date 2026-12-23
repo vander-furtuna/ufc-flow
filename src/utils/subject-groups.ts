@@ -1,4 +1,6 @@
-import type { CurriculumStructure, Subject } from '@/types/course'
+import type { Branch, CurriculumStructure, Subject } from '@/types/course'
+
+import { capitalizeWords } from './capitalize-words.ts'
 
 const uniqueSorted = (values: number[]) =>
   [...new Set(values)].sort((a, b) => a - b)
@@ -53,4 +55,94 @@ export function getRequiredElectiveHours(
     (subject) => subject.nature === 'OPTATIVA' && !isElective(subject),
   )
   return includesMandatory ? undefined : curriculum?.optativeHours || undefined
+}
+
+type Curriculum = Pick<
+  CurriculumStructure,
+  'branchs' | 'optativeHours' | 'subjects'
+>
+
+/**
+ * Regra de um grupo de escolha, como "Escolha 2 de 4.". Fica indefinida nas
+ * vertentes e ênfases, que não têm número de componentes a escolher.
+ */
+export function getChoiceRule(
+  branch: Branch,
+  curriculum: Pick<Curriculum, 'branchs' | 'subjects'>,
+): string | undefined {
+  const { id, minComponents, maxComponents, parentBranchId } = branch
+  if (!minComponents) return undefined
+
+  const total = curriculum.subjects.filter((s) => s.branch.includes(id)).length
+  const atLeast = maxComponents === minComponents ? '' : 'pelo menos '
+  const parent = curriculum.branchs.find((b) => b.id === parentBranchId)
+
+  return [
+    `Escolha ${atLeast}${minComponents} de ${total}.`,
+    parent && `Só para a ênfase ${capitalizeWords(parent.name)}.`,
+    branch.note,
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
+export type SubjectSection<T extends Subject> = {
+  key: string
+  kind: 'semester' | 'choice' | 'electives'
+  title: string
+  description?: string
+  subjects: T[]
+}
+
+/**
+ * Divide as disciplinas da visão por semestre: os semestres, depois os grupos
+ * de escolha e, por fim, as optativas sem semestre sugerido. Cada disciplina
+ * aparece em uma seção só. `subjects` pode vir filtrado; as regras saem da
+ * grade inteira.
+ */
+export function getSemesterSections<T extends Subject>(
+  subjects: T[],
+  curriculum?: Curriculum | null,
+): SubjectSection<T>[] {
+  if (!curriculum) return []
+
+  const remaining = new Set(subjects)
+  const take = (matches: (subject: T) => boolean) => {
+    const taken = [...remaining].filter(matches)
+    taken.forEach((subject) => remaining.delete(subject))
+    return taken
+  }
+
+  const choices = curriculum.branchs
+    .filter((branch) => branch.minComponents)
+    .map((branch) => ({
+      key: `choice-${branch.id}`,
+      kind: 'choice' as const,
+      title: branch.name,
+      description: getChoiceRule(branch, curriculum),
+      subjects: take((subject) => subject.branch.includes(branch.id)),
+    }))
+
+  const unscheduled = getUnscheduledElectives(curriculum.subjects)
+  const requiredHours = getRequiredElectiveHours(curriculum)
+  const electives = {
+    key: 'electives',
+    kind: 'electives' as const,
+    title: 'Optativas',
+    description: requiredHours
+      ? `O curso exige pelo menos ${requiredHours} h de optativas.`
+      : undefined,
+    subjects: take((subject) => unscheduled.has(subject.code)),
+  }
+
+  const semesters = getSemesters([...remaining]).map((period) => ({
+    key: `semester-${period}`,
+    kind: 'semester' as const,
+    title: `${period}º Período`,
+    subjects: take((subject) => subject.semester === period),
+  }))
+
+  return [...semesters, ...choices, electives].filter(
+    (section) => section.subjects.length > 0,
+  )
 }
