@@ -12,12 +12,21 @@ import { SquaresFourIcon } from '@phosphor-icons/react'
 
 const options = [
   { value: 'semester', label: 'Semestre' },
+  { value: 'map', label: 'Mapa' },
   { value: 'branch', label: 'Vertente' },
   { value: 'duration', label: 'Duração' },
 ]
 
-export function GroupByPopup() {
+type GroupByPopupProps = {
+  /** O mapa não cabe na lista da agenda */
+  excludeMap?: boolean
+}
+
+export function GroupByPopup({ excludeMap = false }: GroupByPopupProps) {
   const { selectGroupBy, groupBy } = useTools()
+  const visibleOptions = options.filter(
+    ({ value }) => !excludeMap || value !== 'map',
+  )
 
   const handleSelectGroupBy = (value: GroupBy) => {
     selectGroupBy(value)
@@ -38,11 +47,11 @@ export function GroupByPopup() {
         <strong className="text-foreground text-center">Agrupar por</strong>
 
         <RadioGroup
-          defaultValue={groupBy}
+          defaultValue={excludeMap && groupBy === 'map' ? 'semester' : groupBy}
           onValueChange={handleSelectGroupBy}
           className="gap-3"
         >
-          {options.map((option) => (
+          {visibleOptions.map((option) => (
             <div className="flex items-center gap-3" key={option.value}>
               <RadioGroupItem value={option.value} id={option.value} />
               <Label htmlFor={option.value}>{option.label}</Label>

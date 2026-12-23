@@ -23,7 +23,7 @@ export function VisualSettings({ className }: { className?: string }) {
       <div className="flex items-center gap-1">
         <ListIcon weight="bold" className="text-muted-foreground size-5" />
         <strong className="font-clash text-lg font-medium">
-          {groupByAlias(groupBy)}
+          {groupByAlias(groupBy === 'map' ? 'semester' : groupBy)}
         </strong>
       </div>
 
@@ -35,7 +35,7 @@ export function VisualSettings({ className }: { className?: string }) {
             animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
             exit={{ opacity: 0, y: 10, filter: 'blur(10px)' }}
           >
-            <Tools className="w-full justify-end" excludeSemester />
+            <Tools className="w-full justify-end" excludeSemester excludeMap />
           </motion.div>
         )}
       </AnimatePresence>

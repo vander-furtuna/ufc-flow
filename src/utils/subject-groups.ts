@@ -23,7 +23,7 @@ type ElectiveInfo = Pick<Subject, 'nature' | 'type' | 'branchRelations'>
 
 // O SIGAA também marca como optativa o que não é livre escolha: os internatos
 // de Medicina e as obrigatórias de cada ênfase em Psicologia
-const isElective = ({ nature, type, branchRelations }: ElectiveInfo) =>
+export const isElective = ({ nature, type, branchRelations }: ElectiveInfo) =>
   nature === 'OPTATIVA' &&
   type !== 'ESTÁGIO' &&
   !branchRelations?.some((relation) => relation.nature === 'OBRIGATÓRIA')

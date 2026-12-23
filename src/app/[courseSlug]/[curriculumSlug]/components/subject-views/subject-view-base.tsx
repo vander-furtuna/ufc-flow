@@ -1,57 +1,27 @@
 import type { Subject } from '@/types/course'
 import { SemesterTitle } from '@/components/title'
 import { AnimatePresence } from 'motion/react'
-import { useClass } from '@/contexts/class'
-import { SubjectCard } from '../subject-card'
+import { useOfferedSubjects } from '@/hooks/use-offered-subjects'
+import { SubjectCard, type SubjectCardProps } from '../subject-card'
 import { cn } from '@/lib/utils'
-import { useTools } from '@/contexts/tools'
-import { type ReactNode, useMemo } from 'react'
+import type { ReactNode } from 'react'
 
 type SubjectViewBaseProps = {
   subjects?: Subject[]
   title: string
   description?: ReactNode
+  getCardProps?: (subject: Subject) => Partial<SubjectCardProps>
 } & React.HTMLAttributes<HTMLDivElement>
 
 export function SubjectViewBase({
   subjects,
   title,
   description,
+  getCardProps,
   className,
   ...props
 }: SubjectViewBaseProps) {
-  const { availability, highlightUnavailable } = useTools()
-  const { currentClassGroup } = useClass()
-
-  const mappedSubjects = useMemo(() => {
-    return subjects
-      ?.map((subject) => {
-        const subjectClass = currentClassGroup?.classGroup?.find(
-          (s) => s.code === subject.code,
-        )
-
-        if (availability === 'available' && !subjectClass) {
-          if (!subjectClass && !(subject.type !== 'DISCIPLINA')) {
-            return null
-          }
-        }
-
-        if (availability === 'unavailable') {
-          if (subjectClass || subject.type !== 'DISCIPLINA') {
-            return null
-          }
-        }
-
-        const isUnavailable =
-          currentClassGroup && !subjectClass && subject.type === 'DISCIPLINA'
-
-        return {
-          ...subject,
-          isActive: !isUnavailable || !highlightUnavailable,
-        }
-      })
-      .filter((subject) => subject !== null)
-  }, [subjects, availability, currentClassGroup, highlightUnavailable])
+  const mappedSubjects = useOfferedSubjects(subjects)
 
   return mappedSubjects && mappedSubjects.length > 0 ? (
     <div className={cn('flex w-full flex-col gap-4', className)} {...props}>
@@ -75,6 +45,7 @@ export function SubjectViewBase({
                 key={subject.code}
                 id={subject.slug}
                 isActive={subject.isActive}
+                {...getCardProps?.(subject)}
               />
             )
           })}

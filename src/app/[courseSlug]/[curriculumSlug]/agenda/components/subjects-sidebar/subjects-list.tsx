@@ -68,7 +68,8 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
   const groups = useMemo((): SubjectGroup[] => {
     if (!mappedSubjects) return []
 
-    if (groupBy === 'semester') {
+    // A agenda não tem o mapa: mostra a mesma grade por semestre
+    if (groupBy === 'semester' || groupBy === 'map') {
       return getSemesterSections(mappedSubjects, selectedCurriculum)
     }
 
