@@ -29,7 +29,7 @@ Domínios, DNS e backup não estão configurados no repositório. O endereço da
    node dist/seed-catalog.js
    ```
 
-   Sem `SEED_ADMIN_PASSWORD`, a senha é gerada e mostrada uma vez. O `seed-catalog` leva os 6 cursos e as 9 ECs do antigo `courses.ts` pelo pipeline de importação; é idempotente.
+   Sem `SEED_ADMIN_PASSWORD`, a senha é gerada e mostrada uma vez. O `seed-catalog` leva 8 cursos e 14 ECs pelo pipeline de importação; é idempotente, e rodar de novo só acrescenta o que falta.
 
 6. Entre com o admin. Na primeira vez, o web pede o aceite dos Termos e da Política (o seed não grava aceite).
 7. Em `/admin/semestres`, cadastre e marque o semestre vigente e dispare a primeira coleta de turmas. Depois disso, o job de 6 horas mantém as turmas em dia.
