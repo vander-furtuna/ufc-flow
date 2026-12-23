@@ -4,6 +4,7 @@ import { NoResultCard } from '@/components/no-result-card'
 
 import { useCourse } from '@/contexts/course'
 import { groupByAlias, useTools } from '@/contexts/tools'
+import { MapFloyTip } from './map-floy-tip'
 import { BranchView } from './subject-views/branch-view'
 import { DurationView } from './subject-views/duration-view'
 import { MapView } from './subject-views/map/map-view'
@@ -11,7 +12,7 @@ import { SemesterView } from './subject-views/semester-view'
 import { GearSixIcon, ListIcon, MapTrifoldIcon } from '@phosphor-icons/react'
 import { Button } from '@/components/ui/button'
 import { Tools } from '@/components/tools/tools'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { motion } from 'motion/react'
 import { cn } from '@/lib/utils'
@@ -20,10 +21,21 @@ export function SubjectDiagram() {
   const [isToolsOpen, setIsToolsOpen] = useState(false)
 
   const { filteredSubjects, selectedCurriculum } = useCourse()
-  const { groupBy } = useTools()
+  const { groupBy, selectGroupBy } = useTools()
+  const articleRef = useRef<HTMLElement>(null)
+
+  // Abre o menu junto, para mostrar de onde o Mapa vem
+  const showMap = () => {
+    selectGroupBy('map')
+    setIsToolsOpen(true)
+    articleRef.current?.scrollIntoView()
+  }
 
   return (
-    <article className="flex w-full flex-col items-center justify-start gap-2">
+    <article
+      ref={articleRef}
+      className="flex w-full scroll-mt-4 flex-col items-center justify-start gap-2"
+    >
       <div
         className={cn(
           'relative flex w-full items-center justify-between gap-2 py-2 transition-all duration-300',
@@ -88,6 +100,8 @@ export function SubjectDiagram() {
           <NoResultCard />
         </div>
       )}
+
+      <MapFloyTip isMapOpen={groupBy === 'map'} onShowMap={showMap} />
     </article>
   )
 }

@@ -1,5 +1,6 @@
 import { XIcon } from '@phosphor-icons/react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { SemesterTitle } from '@/components/title'
 import { Button } from '@/components/ui/button'
@@ -204,61 +205,75 @@ export function MapTracks({
             ))}
       </div>
 
-      {focused && !selectedSubject && getVisible([focused]).length > 0 && (
-        <section
-          aria-label="Disciplina escolhida"
-          className="bg-background fixed inset-x-0 bottom-0 z-60 flex flex-col gap-4 rounded-t-xl border-t px-6 pt-4 pb-5 shadow-lg"
-        >
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <strong className="font-clash block text-lg leading-tight font-semibold">
-                {capitalizeWords(focused.name)}
-              </strong>
-              <span className="text-muted-foreground text-sm">
-                {focused.code} · {focused.duration} h
-              </span>
+      {focused &&
+        !selectedSubject &&
+        getVisible([focused]).length > 0 &&
+        // Fora da seção da página, que é um `@container` e em alguns
+        // navegadores prende os elementos fixos
+        createPortal(
+          <section
+            aria-label="Disciplina escolhida"
+            className="bg-background fixed inset-x-0 bottom-0 z-60 flex flex-col gap-4 rounded-t-xl border-t px-6 pt-4 pb-5 shadow-lg"
+          >
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <strong className="font-clash block text-lg leading-tight font-semibold">
+                  {capitalizeWords(focused.name)}
+                </strong>
+                <span className="text-muted-foreground text-sm">
+                  {focused.code} · {focused.duration} h
+                </span>
+              </div>
+              <Button
+                size="icon"
+                variant="outline"
+                className="size-11 shrink-0"
+                aria-label="Fechar"
+                onClick={() => focus(null)}
+              >
+                <XIcon weight="bold" className="size-4" />
+              </Button>
             </div>
-            <Button
-              size="icon"
-              variant="outline"
-              className="size-11 shrink-0"
-              aria-label="Fechar"
-              onClick={() => focus(null)}
-            >
-              <XIcon weight="bold" className="size-4" />
+
+            {[
+              {
+                title: 'Exige',
+                empty: 'Não exige nenhuma',
+                subjects: requires,
+              },
+              {
+                title: 'Libera',
+                empty: 'Não libera nenhuma',
+                subjects: unlocks,
+              },
+            ].map(({ title, empty, subjects }) => (
+              <div key={title} className="flex flex-col gap-2">
+                <SectionTitle side="left">
+                  {subjects.length > 0 ? `${title} ${subjects.length}` : empty}
+                </SectionTitle>
+                {subjects.length > 0 && (
+                  <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6 py-1">
+                    {subjects.map((subject, index) => (
+                      <SubjectCardSmall
+                        key={`${focused.code}-${subject.code}`}
+                        subject={subject}
+                        // Os internatos exigem mais de 50: só anima as primeiras
+                        childIndex={Math.min(index, 4)}
+                        onSelect={() => goTo(subject)}
+                        className="w-36"
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+
+            <Button className="h-11 shrink-0" onClick={openDetails}>
+              Detalhes
             </Button>
-          </div>
-
-          {[
-            { title: 'Exige', empty: 'Não exige nenhuma', subjects: requires },
-            { title: 'Libera', empty: 'Não libera nenhuma', subjects: unlocks },
-          ].map(({ title, empty, subjects }) => (
-            <div key={title} className="flex flex-col gap-2">
-              <SectionTitle side="left">
-                {subjects.length > 0 ? `${title} ${subjects.length}` : empty}
-              </SectionTitle>
-              {subjects.length > 0 && (
-                <div className="no-scrollbar -mx-6 flex gap-2 overflow-x-auto px-6 py-1">
-                  {subjects.map((subject, index) => (
-                    <SubjectCardSmall
-                      key={`${focused.code}-${subject.code}`}
-                      subject={subject}
-                      // Os internatos exigem mais de 50: só anima as primeiras
-                      childIndex={Math.min(index, 4)}
-                      onSelect={() => goTo(subject)}
-                      className="w-36"
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-
-          <Button className="h-11 shrink-0" onClick={openDetails}>
-            Detalhes
-          </Button>
-        </section>
-      )}
+          </section>,
+          document.body,
+        )}
     </div>
   )
 }
