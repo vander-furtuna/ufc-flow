@@ -3,6 +3,10 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Logos comemorativos: o atributo no <html> vem de utils/seasonal-logo.ts. */
+@custom-variant natal (&:where([data-seasonal-logo='natal'] *));
+@custom-variant ano-novo (&:where([data-seasonal-logo='ano-novo'] *));
+
 @layer base {
   :root {
     color-scheme: light;

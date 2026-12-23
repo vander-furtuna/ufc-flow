@@ -108,6 +108,6 @@ export async function proxy(request: NextRequest) {
 // três precisam da renovação
 export const config = {
   matcher: [
-    '/((?!api(?!/auth|/files|/me)|_next/static|_next/image|favicon.ico|icon.svg|banner.jpg).*)',
+    '/((?!api(?!/auth|/files|/me)|_next/static|_next/image|favicon.ico|favicon-natal.png|favicon-ano-novo.png|icon.svg|banner.jpg).*)',
   ],
 }
