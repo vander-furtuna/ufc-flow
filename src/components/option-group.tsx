@@ -124,7 +124,11 @@ export function OptionGroup<T extends string | number>({
 }
 
 /** Só os cantos de fora do grupo são redondos; os de dentro quase se tocam */
-function getConnectedRadius(index: number, count: number, columns: number) {
+export function getConnectedRadius(
+  index: number,
+  count: number,
+  columns: number,
+) {
   const column = index % columns
   const isFirstRow = index < columns
   const isRowEnd = column === columns - 1 || index === count - 1

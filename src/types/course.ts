@@ -81,6 +81,8 @@ export type CurriculumStructure = {
   slug: string
   city: string
   isCurrent?: boolean
+  /** Semestre em que a grade entrou em vigor; no SIGAA, nem sempre é o do nome */
+  effectiveTerm?: string
   minTotalHours: number
   maxTotalHours?: number
   mandatoryHours?: number

@@ -19,6 +19,8 @@ type OptionsPanelProps = Pick<
   ComponentProps<typeof PopoverContent>,
   'side' | 'align'
 > & {
+  /** Uma linha pequena acima do título */
+  eyebrow?: string
   title: string
   /** O botão que abre e fecha o painel */
   trigger: ReactNode
@@ -36,6 +38,7 @@ const GLASS = 'bg-accent/65 gap-0 overflow-hidden p-0 backdrop-blur-lg'
 
 /** Painel de opções: flutua no computador e sobe da base no celular */
 export function OptionsPanel({
+  eyebrow,
   title,
   trigger,
   isOpen,
@@ -47,6 +50,12 @@ export function OptionsPanel({
   ...position
 }: OptionsPanelProps) {
   const isWide = useMediaQuery('(min-width: 640px)')
+
+  const eyebrowLine = eyebrow && (
+    <span className="text-muted-foreground block font-sans text-[13px] font-medium">
+      {eyebrow}
+    </span>
+  )
 
   const body = (
     <>
@@ -71,6 +80,7 @@ export function OptionsPanel({
           aria-describedby={undefined}
         >
           <DialogTitle className="font-clash shrink-0 px-5 pt-5 pb-2 text-xl leading-tight">
+            {eyebrowLine}
             {title}
           </DialogTitle>
           {body}
@@ -96,8 +106,16 @@ export function OptionsPanel({
         )}
         {...position}
       >
-        <div className="flex shrink-0 items-center justify-between py-2 pr-2.5 pl-5">
-          <strong className="font-clash text-xl font-semibold">{title}</strong>
+        <div
+          className={cn(
+            'flex shrink-0 items-center justify-between py-2 pr-2.5 pl-5',
+            eyebrow && 'pt-4 pb-3',
+          )}
+        >
+          <strong className="font-clash text-xl leading-tight font-semibold">
+            {eyebrowLine}
+            {title}
+          </strong>
           <Button
             size="icon"
             variant="ghost"

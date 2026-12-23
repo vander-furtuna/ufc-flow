@@ -13,15 +13,20 @@ import { Footer } from './footer'
 import { Sidebar } from './sidebar/sidebax'
 import { SubjectDiagram } from './subject-diagram'
 import { SubjectDiagramSkeleton } from './subject-diagram-skeleton'
+import { VisitingNotice } from './visiting-notice'
 
 type CurriculumProps = {
   params: {
     courseSlug: string
     curriculumSlug: string
   }
+  savedCoursePath?: string
 }
 
-export function CurriculumSection({ params }: CurriculumProps) {
+export function CurriculumSection({
+  params,
+  savedCoursePath,
+}: CurriculumProps) {
   const { courseSlug, curriculumSlug } = params
 
   const {
@@ -69,7 +74,11 @@ export function CurriculumSection({ params }: CurriculumProps) {
         )}
       >
         <Header />
-        <CurriculumHeader />
+        <VisitingNotice
+          path={`/${courseSlug}/${curriculumSlug}`}
+          savedCoursePath={savedCoursePath}
+        />
+        <CurriculumHeader savedCoursePath={savedCoursePath} />
         {isCourseLoading || !isFiltersLoaded || !isToolsLoaded ? (
           <SubjectDiagramSkeleton />
         ) : (
