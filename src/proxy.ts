@@ -1,14 +1,21 @@
 // middleware.ts
 import { NextRequest, NextResponse } from 'next/server'
 
+import {
+  SAVED_COURSE_COOKIE,
+  SAVED_COURSE_COOKIE_OPTIONS,
+} from '@/config/saved-course'
+import { getRenamedPath } from '@/utils/renamed-curriculums'
+
 // Caminho do curso salvo no cookie quando o estudante escolhe um curso em /cursos
 // (ex.: "/engenharia-de-computacao/2020-1"). Só aceita o formato
 // /curso/estrutura, para o redirecionamento nunca sair do site.
 const SAVED_COURSE_PATH = /^\/[\w-]+\/[\w-]+$/
 
 function getSavedCoursePath(request: NextRequest): string | undefined {
-  const slug = request.cookies.get('meu_cookie_slug')?.value
-  return slug && SAVED_COURSE_PATH.test(slug) ? slug : undefined
+  const slug = request.cookies.get(SAVED_COURSE_COOKIE)?.value
+  if (!slug || !SAVED_COURSE_PATH.test(slug)) return undefined
+  return getRenamedPath(slug) ?? slug
 }
 
 // 1️⃣ Redirecionamentos que dependem do curso salvo
@@ -39,13 +46,49 @@ function injectCurrentUrlHeaders(request: NextRequest): NextResponse {
   return NextResponse.next({ headers })
 }
 
-export function proxy(request: NextRequest) {
-  // 1. Tenta aplicar redirecionamento
-  const redirectResponse = redirectToSavedCourse(request)
-  if (redirectResponse) return redirectResponse
+// 3️⃣ Grades que mudaram de endereço: links antigos levam ao novo
+function redirectRenamedCurriculum(
+  request: NextRequest,
+): NextResponse | undefined {
+  const renamedPath = getRenamedPath(request.nextUrl.pathname)
+  if (!renamedPath) return undefined
 
-  // 2. Se não houve redirecionamento, aplica headers
-  return injectCurrentUrlHeaders(request)
+  const url = new URL(request.url)
+  url.pathname = renamedPath
+  return NextResponse.redirect(url, 308)
+}
+
+// 4️⃣ Quem usa o próprio curso não precisa escolher de novo: cada visita renova
+// o prazo do cookie
+function renewSavedCourse(request: NextRequest, response: NextResponse) {
+  const savedCoursePath = getSavedCoursePath(request)
+  if (!savedCoursePath) return
+
+  const { pathname } = request.nextUrl
+  const isOwnCourse =
+    pathname === '/' ||
+    pathname === '/agenda' ||
+    pathname === savedCoursePath ||
+    pathname.startsWith(`${savedCoursePath}/`)
+
+  if (isOwnCourse) {
+    response.cookies.set(
+      SAVED_COURSE_COOKIE,
+      savedCoursePath,
+      SAVED_COURSE_COOKIE_OPTIONS,
+    )
+  }
+}
+
+export function proxy(request: NextRequest) {
+  // Tenta redirecionar; se não for o caso, aplica os headers
+  const response =
+    redirectToSavedCourse(request) ??
+    redirectRenamedCurriculum(request) ??
+    injectCurrentUrlHeaders(request)
+
+  renewSavedCourse(request, response)
+  return response
 }
 
 export const config = {

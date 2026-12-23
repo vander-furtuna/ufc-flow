@@ -8,7 +8,7 @@ import {
   MapPinIcon,
   StarIcon,
 } from '@phosphor-icons/react'
-import { useCallback, useState, type ComponentProps } from 'react'
+import { useCallback, useRef, useState, type ComponentProps } from 'react'
 import { useRouter } from 'next/navigation'
 import { CourseDynamicIcon } from './course-dynamic-icon'
 import { AnimatePresence, motion } from 'motion/react'
@@ -22,6 +22,7 @@ type CourseLinkProps = {
 
 export function CourseLink({ course, icon, ...props }: CourseLinkProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const curriculumsRef = useRef<HTMLUListElement>(null)
 
   const { push } = useRouter()
 
@@ -49,6 +50,7 @@ export function CourseLink({ course, icon, ...props }: CourseLinkProps) {
       <button
         key={course.id}
         type="button"
+        aria-expanded={hasOneStructure ? undefined : isOpen}
         onClick={() =>
           hasOneStructure
             ? handleSaveSlug(
@@ -112,8 +114,24 @@ export function CourseLink({ course, icon, ...props }: CourseLinkProps) {
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: 'easeInOut' }}
             className="overflow-hidden"
+            // No fim da lista, as grades abririam atrás da barra de busca
+            onAnimationComplete={(target) => {
+              const isOpening =
+                typeof target === 'object' &&
+                'height' in target &&
+                target.height === 'auto'
+              if (isOpening) {
+                curriculumsRef.current?.scrollIntoView({
+                  block: 'nearest',
+                  behavior: 'smooth',
+                })
+              }
+            }}
           >
-            <ul className="flex flex-wrap gap-1 px-4 py-3">
+            <ul
+              ref={curriculumsRef}
+              className="flex scroll-mb-28 flex-wrap gap-2 px-4 py-3"
+            >
               {course.curriculumStructures.map((structure) => (
                 <li key={structure.id}>
                   <button
@@ -121,11 +139,12 @@ export function CourseLink({ course, icon, ...props }: CourseLinkProps) {
                     onClick={() =>
                       handleSaveSlug(`/${course.slug}/${structure.slug}`)
                     }
-                    className="bg-accent border-border group/link relative flex cursor-pointer items-center justify-between gap-1 overflow-hidden rounded-full border py-0.5 pr-1.5 pl-3"
+                    className="bg-accent border-border group/link relative flex min-h-11 cursor-pointer items-center justify-between gap-1 overflow-hidden rounded-full border pr-2.5 pl-4"
                   >
                     {structure.isCurrent && (
                       <StarIcon
                         weight="bold"
+                        aria-label="Grade vigente"
                         className="text-foreground size-4"
                       />
                     )}
