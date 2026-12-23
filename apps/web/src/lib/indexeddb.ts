@@ -12,6 +12,7 @@ import type { Schedule } from '@/types/schedule'
 import type { MonthGroup } from '@/types/calendar'
 import { getCalendarService } from '@/services/scrapping/get-calendar-service'
 import { normalizeWords } from '@/utils/normalize-words'
+import { getRenamedCurriculumSlug } from '@/utils/renamed-curriculums'
 import type { RUMenuDay, RUMenuWeek } from '@/types/ru'
 
 // Stores do banco (abertura e versões em ./ufc-flow-db)
@@ -50,7 +51,15 @@ class IndexedDBStorage {
   async getAllSchedules(): Promise<Schedule[]> {
     await this.init()
     if (!this.db) throw new Error('Database not initialized')
-    return this.db.getAll(STORE_USER_AGENDAS)
+    const schedules: Schedule[] = await this.db.getAll(STORE_USER_AGENDAS)
+    // Uma grade que mudou de endereço leva as agendas junto
+    return schedules.map((schedule) => {
+      const curriculumSlug = getRenamedCurriculumSlug(
+        schedule.courseSlug,
+        schedule.curriculumSlug,
+      )
+      return curriculumSlug ? { ...schedule, curriculumSlug } : schedule
+    })
   }
 
   async saveSchedule(schedule: Schedule): Promise<void> {

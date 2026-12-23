@@ -1,7 +1,7 @@
 export function capitalizeWords(input: string): string {
   return input
     .split(' ')
-    .map((word) => {
+    .map((word, index) => {
       if (
         ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'].includes(
           word.toLowerCase(),
@@ -9,9 +9,12 @@ export function capitalizeWords(input: string): string {
       ) {
         return word.toUpperCase()
       } else if (
+        index > 0 &&
         [
           'e',
           'a',
+          'à',
+          'às',
           'de',
           'da',
           'do',

@@ -16,6 +16,7 @@ import {
   MusicNotesIcon,
   ScalesIcon,
   StethoscopeIcon,
+  ToothIcon,
   type IconProps,
 } from '@phosphor-icons/react'
 import type { ComponentType } from 'react'
@@ -34,6 +35,7 @@ const COURSE_ICONS_MAP: Record<string, ComponentType<IconProps>> = {
   scales: ScalesIcon,
   buildings: BuildingsIcon,
   books: BooksIcon,
+  tooth: ToothIcon,
 }
 
 // Ícones que o admin escolhe ao criar um curso

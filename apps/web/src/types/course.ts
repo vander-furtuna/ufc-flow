@@ -1,7 +1,15 @@
 import type { RequirementExpr } from '@ufc-flow/academic-core'
 
 export type CourseIconName =
-  'cpu' | 'zap' | 'brain' | 'coins' | 'dollar-sign' | 'music' | (string & {})
+  | 'cpu'
+  | 'zap'
+  | 'brain'
+  | 'coins'
+  | 'dollar-sign'
+  | 'music'
+  | 'tooth'
+  | 'stethoscope'
+  | (string & {})
 
 export type Nature =
   | 'OBRIGATÓRIA'
@@ -36,12 +44,17 @@ export type Branch = {
   parentBranchId?: string
   minHours?: number
   minComponents?: number
+  maxComponents?: number
+  /** Complemento da regra, em texto, quando os números não bastam */
+  note?: string
 }
 
 export type Subject = {
   id: string
   code: string
   name: string
+  /** Para o mapa, quando o começo do nome não diferencia a disciplina */
+  shortName?: string
   semester: number
   duration: number
   nature: Nature
@@ -73,6 +86,8 @@ export type CurriculumStructure = {
   slug: string
   city: string
   isCurrent?: boolean
+  /** Semestre em que a grade entrou em vigor; no SIGAA, nem sempre é o do nome */
+  effectiveTerm?: string
   minTotalHours: number
   maxTotalHours?: number
   mandatoryHours?: number

@@ -5,14 +5,19 @@ import {
   CalendarBlankIcon,
   CircleNotchIcon,
 } from '@phosphor-icons/react'
+import { useParams } from 'next/navigation'
 
 export function SemesterTool() {
+  const { curriculumSlug } = useParams()
   const {
     currentSemester,
     currentYear,
     handleRefreshSubjectInformations,
     isClassLoading,
   } = useClass()
+
+  // Fora da grade, o semestre das turmas não muda nada
+  if (!curriculumSlug) return null
 
   return (
     <div className="flex items-center gap-2 rounded-full border border-border bg-accent px-2.5">
@@ -36,6 +41,7 @@ export function SemesterTool() {
       <div className="h-4 w-px bg-border" />
       <button
         className="text-accent-foreground"
+        aria-label="Atualizar turmas"
         onClick={handleRefreshSubjectInformations}
         disabled={isClassLoading}
       >

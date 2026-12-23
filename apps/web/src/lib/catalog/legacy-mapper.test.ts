@@ -226,6 +226,40 @@ describe('toLegacyCourse', () => {
     expect(structure.subjects[1]).not.toHaveProperty('equivalenceExpr')
   })
 
+  it('leva o vigor da EC só quando ele foi conferido no SIGAA', () => {
+    const periodOf = (needsReimport: boolean) =>
+      toLegacyCourse(course, [
+        { ...curriculum, effectiveTerm: '2007.1', needsReimport },
+      ]).curriculumStructures[0]!
+    expect(periodOf(false).effectiveTerm).toBe('2007.1')
+    expect(periodOf(true)).not.toHaveProperty('effectiveTerm')
+  })
+
+  it('leva a regra dos grupos de escolha e o nome curto da disciplina', () => {
+    const [mapped] = toLegacyCourse(course, [
+      {
+        ...curriculum,
+        branches: [
+          {
+            ...curriculum.branches[0]!,
+            minComponents: 2,
+            maxComponents: 2,
+            description: 'As outras áreas vão sem recesso.',
+          },
+        ],
+        subjects: [subject({ code: 'MS0332', name: 'ABORDAGEM DO PACIENTE' })],
+      },
+    ]).curriculumStructures
+    expect(mapped!.branchs[0]).toMatchObject({
+      minComponents: 2,
+      maxComponents: 2,
+      note: 'As outras áreas vão sem recesso.',
+    })
+    expect(mapped!.subjects[0]!.shortName).toBe(
+      'Abordagem do Paciente: Grandes Síndromes',
+    )
+  })
+
   it('sem branchs de cor nula ficam com a cor neutra', () => {
     const other = toLegacyCourse(course, [
       {

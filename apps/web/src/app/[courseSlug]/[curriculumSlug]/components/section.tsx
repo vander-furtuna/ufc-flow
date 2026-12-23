@@ -7,20 +7,26 @@ import { Header } from '@/components/header'
 import { useCourse } from '@/contexts/course'
 import { useFilter } from '@/contexts/filter'
 import { useTools } from '@/contexts/tools'
+import { cn } from '@/lib/utils'
 
 import { Footer } from './footer'
 import { Sidebar } from './sidebar/sidebax'
 import { SubjectDiagram } from './subject-diagram'
 import { SubjectDiagramSkeleton } from './subject-diagram-skeleton'
+import { VisitingNotice } from './visiting-notice'
 
 type CurriculumProps = {
   params: {
     courseSlug: string
     curriculumSlug: string
   }
+  savedCoursePath?: string
 }
 
-export function CurriculumSection({ params }: CurriculumProps) {
+export function CurriculumSection({
+  params,
+  savedCoursePath,
+}: CurriculumProps) {
   const { courseSlug, curriculumSlug } = params
 
   const {
@@ -32,7 +38,7 @@ export function CurriculumSection({ params }: CurriculumProps) {
   } = useCourse()
 
   const { isFiltersLoaded } = useFilter()
-  const { isToolsLoaded } = useTools()
+  const { groupBy, isToolsLoaded } = useTools()
 
   const handleGetSelectedCurriculumBySlug = useCallback(() => {
     // Garante que o curso selecionado sempre corresponde ao slug da URL
@@ -61,9 +67,18 @@ export function CurriculumSection({ params }: CurriculumProps) {
 
   return (
     <>
-      <section className="@container flex h-full min-h-dvh w-full max-w-5xl flex-col items-center justify-start gap-8 pt-12 pb-24">
+      <section
+        className={cn(
+          '@container flex h-full min-h-dvh w-full max-w-5xl flex-col items-center justify-start gap-8 pt-12 pb-24',
+          groupBy === 'map' && 'max-w-344',
+        )}
+      >
         <Header />
-        <CurriculumHeader />
+        <VisitingNotice
+          path={`/${courseSlug}/${curriculumSlug}`}
+          savedCoursePath={savedCoursePath}
+        />
+        <CurriculumHeader savedCoursePath={savedCoursePath} />
         {isCourseLoading || !isFiltersLoaded || !isToolsLoaded ? (
           <SubjectDiagramSkeleton />
         ) : (

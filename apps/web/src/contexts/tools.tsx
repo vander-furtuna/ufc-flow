@@ -150,6 +150,8 @@ export function groupByAlias(groupBy: GroupBy) {
   switch (groupBy) {
     case 'semester':
       return 'Semestre'
+    case 'map':
+      return 'Mapa'
     case 'branch':
       return 'Vertente'
     case 'duration':

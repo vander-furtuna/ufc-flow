@@ -8,15 +8,15 @@ import {
   REFRESH_COOKIE,
   sessionCookies,
 } from '@/lib/auth/cookies'
-
-// Caminho do curso salvo no cookie quando o estudante escolhe um curso em
-// /cursos (ex.: "/engenharia-de-computacao/2020-1"). Só aceita o formato
-// /curso/estrutura, para o redirecionamento nunca sair do site.
-const SAVED_COURSE_PATH = /^\/[\w-]+\/[\w-]+$/
+import {
+  parseSavedCoursePath,
+  SAVED_COURSE_COOKIE,
+  SAVED_COURSE_COOKIE_OPTIONS,
+} from '@/config/saved-course'
+import { getRenamedPath } from '@/utils/renamed-curriculums'
 
 function getSavedCoursePath(request: NextRequest): string | undefined {
-  const slug = request.cookies.get('meu_cookie_slug')?.value
-  return slug && SAVED_COURSE_PATH.test(slug) ? slug : undefined
+  return parseSavedCoursePath(request.cookies.get(SAVED_COURSE_COOKIE)?.value)
 }
 
 // 1️⃣ Redirecionamentos que dependem do curso salvo (D106)
@@ -76,6 +76,40 @@ async function renewSession(request: NextRequest): Promise<CookieChange> {
     : null
 }
 
+// 4️⃣ Grades que mudaram de endereço: links antigos levam ao novo
+function redirectRenamedCurriculum(
+  request: NextRequest,
+): NextResponse | undefined {
+  const renamedPath = getRenamedPath(request.nextUrl.pathname)
+  if (!renamedPath) return undefined
+
+  const url = new URL(request.url)
+  url.pathname = renamedPath
+  return NextResponse.redirect(url, 308)
+}
+
+// 5️⃣ Quem usa o próprio curso não precisa escolher de novo: cada visita renova
+// o prazo do cookie
+function renewSavedCourse(request: NextRequest, response: NextResponse) {
+  const savedCoursePath = getSavedCoursePath(request)
+  if (!savedCoursePath) return
+
+  const { pathname } = request.nextUrl
+  const isOwnCourse =
+    pathname === '/' ||
+    pathname === '/agenda' ||
+    pathname === savedCoursePath ||
+    pathname.startsWith(`${savedCoursePath}/`)
+
+  if (isOwnCourse) {
+    response.cookies.set(
+      SAVED_COURSE_COOKIE,
+      savedCoursePath,
+      SAVED_COURSE_COOKIE_OPTIONS,
+    )
+  }
+}
+
 export async function proxy(request: NextRequest) {
   const change = await renewSession(request)
 
@@ -90,7 +124,10 @@ export async function proxy(request: NextRequest) {
   }
 
   const response =
-    redirectToSavedCourse(request) ?? injectCurrentUrlHeaders(request)
+    redirectToSavedCourse(request) ??
+    redirectRenamedCurriculum(request) ??
+    injectCurrentUrlHeaders(request)
+  renewSavedCourse(request, response)
 
   if (change?.kind === 'set') {
     for (const { name, value, ...options } of change.cookies) {

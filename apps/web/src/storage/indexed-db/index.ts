@@ -12,7 +12,7 @@ export interface SavedFilters {
 }
 
 export interface SavedTools {
-  groupBy: 'semester' | 'branch' | 'nature' | 'duration'
+  groupBy: 'semester' | 'map' | 'branch' | 'nature' | 'duration'
   availability: 'all' | 'available' | 'unavailable'
   highlightUnavailable: boolean
 }
