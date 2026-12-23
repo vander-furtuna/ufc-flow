@@ -62,7 +62,7 @@ describe('getUnscheduledElectives', () => {
     getUnscheduledElectives(curriculumOf(courseSlug, slug).subjects).size
 
   it('separa as optativas que o SIGAA põe no último semestre', () => {
-    assert.equal(countOf('ciencias-economicas', '2005-1'), 26)
+    assert.equal(countOf('ciencias-economicas', '2025-1'), 26)
     assert.equal(countOf('musica', '2020-1'), 62)
   })
 

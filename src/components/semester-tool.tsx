@@ -16,6 +16,9 @@ export function SemesterTool() {
     isClassLoading,
   } = useClass()
 
+  // Fora de um curso, o semestre das turmas não muda nada
+  if (!courseSlug) return null
+
   return (
     <div className="bg-accent border-border flex items-center gap-2 rounded-full border px-2.5">
       <SelectSemesterDialog
@@ -35,27 +38,22 @@ export function SemesterTool() {
           </span>
         </button>
       </SelectSemesterDialog>
-      {/* Só há turmas para atualizar com um curso aberto */}
-      {courseSlug && (
-        <>
-          <div className="bg-border h-4 w-px" />
-          <button
-            className="text-accent-foreground"
-            aria-label="Atualizar turmas"
-            onClick={handleRefreshSubjectInformations}
-            disabled={isClassLoading}
-          >
-            {isClassLoading ? (
-              <SpinnerIcon
-                weight="bold"
-                className="text-muted-foreground size-4 animate-spin"
-              />
-            ) : (
-              <ArrowsClockwiseIcon weight="bold" className="size-4" />
-            )}
-          </button>
-        </>
-      )}
+      <div className="bg-border h-4 w-px" />
+      <button
+        className="text-accent-foreground"
+        aria-label="Atualizar turmas"
+        onClick={handleRefreshSubjectInformations}
+        disabled={isClassLoading}
+      >
+        {isClassLoading ? (
+          <SpinnerIcon
+            weight="bold"
+            className="text-muted-foreground size-4 animate-spin"
+          />
+        ) : (
+          <ArrowsClockwiseIcon weight="bold" className="size-4" />
+        )}
+      </button>
     </div>
   )
 }

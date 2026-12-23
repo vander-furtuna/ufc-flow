@@ -13,6 +13,7 @@ import type {
 } from '@/types/class'
 import type { Schedule } from '@/types/schedule'
 import { checkTimeConflict } from '@/utils/check-time-conflict'
+import { getRenamedCurriculumSlug } from '@/utils/renamed-curriculums'
 import { resolveLegacyScheduleCourse } from '@/utils/resolve-schedule-course'
 import {
   classifySubject,
@@ -321,7 +322,18 @@ export function ScheduleProvider({ children }: { children: React.ReactNode }) {
       const storedSchedules = await getAllSchedules()
       const resolvedSchedules = await Promise.all(
         storedSchedules.map(async (schedule) => {
-          if (schedule.courseSlug && schedule.curriculumSlug) return schedule
+          if (schedule.courseSlug && schedule.curriculumSlug) {
+            const curriculumSlug = getRenamedCurriculumSlug(
+              schedule.courseSlug,
+              schedule.curriculumSlug,
+            )
+            if (!curriculumSlug) return schedule
+
+            // A grade mudou de endereço: a agenda vai junto
+            const moved = { ...schedule, curriculumSlug }
+            await saveSchedule(moved)
+            return moved
+          }
 
           const key = resolveLegacyScheduleCourse(
             schedule,

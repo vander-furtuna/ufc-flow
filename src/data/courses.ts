@@ -11366,7 +11366,7 @@ export const COURSES_DATA: Course[] = [
       {
         id: '2025.1',
         period: '2025.1',
-        slug: '2005-1',
+        slug: '2025-1',
         city: 'SOBRAL - CE',
         isCurrent: true,
         minTotalHours: 3129,
