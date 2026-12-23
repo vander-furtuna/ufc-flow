@@ -92,6 +92,13 @@
       "when": 1797890414238,
       "tag": "0012_schedule_extra_courses",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798058126418,
+      "tag": "0013_economics_curriculum_slug",
+      "breakpoints": true
     }
   ]
 }
