@@ -11,13 +11,19 @@ import { Line } from '@/components/title'
 import { Button } from '@/components/ui/button'
 import { ChecksIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
-import { getDurations, getSemesters } from '@/utils/subject-groups'
+import {
+  getChoiceRule,
+  getDurations,
+  getSemesterSections,
+} from '@/utils/subject-groups'
 import { useMemo } from 'react'
 import { VisualSettings } from './visual-settings'
 
 type SubjectGroup = {
   key: string
+  kind?: 'semester' | 'choice' | 'electives'
   title: string
+  description?: string
   subjects: (Subject & { isActive: boolean })[]
 }
 
@@ -59,23 +65,11 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
     })[]
   }, [filteredSubjects, availability, currentClassGroup, highlightUnavailable])
 
-  const groups = useMemo(() => {
+  const groups = useMemo((): SubjectGroup[] => {
     if (!mappedSubjects) return []
 
     if (groupBy === 'semester') {
-      return getSemesters(mappedSubjects)
-        .map((period) => {
-          const subjectsInPeriod = mappedSubjects.filter(
-            (subject) => subject.semester === period,
-          )
-          if (subjectsInPeriod.length === 0) return null
-          return {
-            key: `semester-${period}`,
-            title: `${period}º Período`,
-            subjects: subjectsInPeriod,
-          }
-        })
-        .filter((g) => g !== null) as SubjectGroup[]
+      return getSemesterSections(mappedSubjects, selectedCurriculum)
     }
 
     if (groupBy === 'branch') {
@@ -110,6 +104,7 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
           return {
             key: `branch-${branch.id}`,
             title: branch.name,
+            description: getChoiceRule(branch, selectedCurriculum),
             subjects: subjectsInBranch,
           }
         })
@@ -141,7 +136,7 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
     <>
       <VisualSettings />
 
-      {groups.map(({ key, title, subjects }) => {
+      {groups.map(({ key, kind, title, description, subjects }) => {
         const subjectCodes = subjects.map((s) => s.code)
         const areAllCompleted =
           subjectCodes.length > 0 &&
@@ -150,7 +145,7 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
         return (
           <div key={key} className="flex w-full flex-col gap-2">
             <div className="relative flex w-full items-center gap-3">
-              <h3 className="text-foreground/85 font-clash text-xl font-semibold tracking-wider text-nowrap uppercase">
+              <h3 className="text-foreground/85 font-clash text-xl font-semibold tracking-wider text-balance uppercase">
                 {title}
               </h3>
               {showLine && (
@@ -158,7 +153,7 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
                   <Line />
                 </div>
               )}
-              {groupBy === 'semester' && (
+              {kind === 'semester' && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -182,6 +177,11 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
                 </Button>
               )}
             </div>
+            {description && (
+              <p className="text-muted-foreground -mt-1 text-sm">
+                {description}
+              </p>
+            )}
             <div className="flex w-full flex-col gap-2">
               {subjects.map((subject, index) => {
                 const colors = selectedCurriculum?.branchs

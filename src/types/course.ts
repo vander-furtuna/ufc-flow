@@ -42,6 +42,9 @@ export type Branch = {
   parentBranchId?: string
   minHours?: number
   minComponents?: number
+  maxComponents?: number
+  /** Complemento da regra, em texto, quando os números não bastam */
+  note?: string
 }
 
 export type Subject = {

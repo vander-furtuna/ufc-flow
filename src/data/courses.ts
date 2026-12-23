@@ -22674,6 +22674,8 @@ export const COURSES_DATA: Course[] = [
             color: '#65a30d',
             type: 'SPECIFIC_GROUP',
             minComponents: 2,
+            maxComponents: 2,
+            note: 'As outras áreas vão sem recesso.',
           },
           {
             id: 'e0abf1a1-8cfc-5857-a391-3be8e5bd426f',
@@ -22681,6 +22683,8 @@ export const COURSES_DATA: Course[] = [
             color: '#0d9488',
             type: 'SPECIFIC_GROUP',
             minComponents: 4,
+            maxComponents: 4,
+            note: 'São Saúde Coletiva, Saúde Mental e as 2 áreas que não foram com recesso.',
           },
         ],
         subjects: [

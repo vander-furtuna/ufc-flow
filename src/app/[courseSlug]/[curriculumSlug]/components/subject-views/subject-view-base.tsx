@@ -5,16 +5,18 @@ import { useClass } from '@/contexts/class'
 import { SubjectCard } from '../subject-card'
 import { cn } from '@/lib/utils'
 import { useTools } from '@/contexts/tools'
-import { useMemo } from 'react'
+import { type ReactNode, useMemo } from 'react'
 
 type SubjectViewBaseProps = {
   subjects?: Subject[]
   title: string
+  description?: ReactNode
 } & React.HTMLAttributes<HTMLDivElement>
 
 export function SubjectViewBase({
   subjects,
   title,
+  description,
   className,
   ...props
 }: SubjectViewBaseProps) {
@@ -54,6 +56,11 @@ export function SubjectViewBase({
   return mappedSubjects && mappedSubjects.length > 0 ? (
     <div className={cn('flex w-full flex-col gap-4', className)} {...props}>
       <SemesterTitle className="uppercase">{title}</SemesterTitle>
+      {description && (
+        <p className="text-muted-foreground -mt-2 text-center text-sm text-balance">
+          {description}
+        </p>
+      )}
       <div className="grid w-full grid-flow-dense auto-rows-25 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] justify-items-center gap-4">
         <AnimatePresence>
           {mappedSubjects.map((subject, index) => {

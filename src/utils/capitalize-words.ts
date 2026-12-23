@@ -12,6 +12,8 @@ export function capitalizeWords(input: string): string {
         [
           'e',
           'a',
+          'à',
+          'às',
           'de',
           'da',
           'do',
