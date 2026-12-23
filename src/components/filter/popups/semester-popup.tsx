@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/popover'
 import { useCourse } from '@/contexts/course'
 import { useFilter } from '@/contexts/filter'
-import { getSemesters } from '@/utils/get-semesters'
+import { getSemesters } from '@/utils/subject-groups'
 
 import { ClearButton } from './clear-button'
 import { PopupTrigger } from './popup-trigger'

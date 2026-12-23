@@ -1,5 +1,5 @@
 import { useCourse } from '@/contexts/course'
-import { getSemesters } from '@/utils/get-semesters'
+import { getSemesters } from '@/utils/subject-groups'
 import { useMemo } from 'react'
 import { SubjectViewBase } from './subject-view-base'
 

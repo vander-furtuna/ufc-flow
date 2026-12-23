@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
 import { COURSES_DATA } from '../data/courses.ts'
-import { getSemesters } from './get-semesters.ts'
+import { getDurations, getSemesters } from './subject-groups.ts'
 
 describe('getSemesters', () => {
   it('ordena, tira repetidos e passa do 10º semestre', () => {
@@ -22,5 +22,22 @@ describe('getSemesters', () => {
       getSemesters(curriculum?.subjects),
       Array.from({ length: 12 }, (_, i) => i + 1),
     )
+  })
+})
+
+describe('getDurations', () => {
+  it('ordena por valor e tira repetidos', () => {
+    const subjects = [1120, 96, 16, 96].map((duration) => ({ duration }))
+    assert.deepEqual(getDurations(subjects), [16, 96, 1120])
+  })
+
+  it('não deixa nenhuma disciplina de fora em nenhuma grade', () => {
+    for (const course of COURSES_DATA) {
+      for (const { period, subjects } of course.curriculumStructures) {
+        const durations = getDurations(subjects)
+        const missing = subjects.filter((s) => !durations.includes(s.duration))
+        assert.deepEqual(missing, [], `${course.name} ${period}`)
+      }
+    }
   })
 })
