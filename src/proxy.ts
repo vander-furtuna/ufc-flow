@@ -2,20 +2,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 
 import {
+  parseSavedCoursePath,
   SAVED_COURSE_COOKIE,
   SAVED_COURSE_COOKIE_OPTIONS,
 } from '@/config/saved-course'
 import { getRenamedPath } from '@/utils/renamed-curriculums'
 
-// Caminho do curso salvo no cookie quando o estudante escolhe um curso em /cursos
-// (ex.: "/engenharia-de-computacao/2020-1"). Só aceita o formato
-// /curso/estrutura, para o redirecionamento nunca sair do site.
-const SAVED_COURSE_PATH = /^\/[\w-]+\/[\w-]+$/
-
 function getSavedCoursePath(request: NextRequest): string | undefined {
-  const slug = request.cookies.get(SAVED_COURSE_COOKIE)?.value
-  if (!slug || !SAVED_COURSE_PATH.test(slug)) return undefined
-  return getRenamedPath(slug) ?? slug
+  return parseSavedCoursePath(request.cookies.get(SAVED_COURSE_COOKIE)?.value)
 }
 
 // 1️⃣ Redirecionamentos que dependem do curso salvo

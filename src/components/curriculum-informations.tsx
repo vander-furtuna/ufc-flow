@@ -2,18 +2,21 @@ import {
   CaretDownIcon,
   CaretUpDownIcon,
   HourglassIcon,
-  MapPinIcon,
+  TagIcon,
 } from '@phosphor-icons/react'
 import { useState, type ComponentProps, type JSX } from 'react'
 
 import { useCourse } from '@/contexts/course'
 import { cn } from '@/lib/utils'
+import { CurriculumPicker } from './curriculum-picker'
 import { Button } from './ui/button'
 import Link from 'next/link'
 import { SubjectTypeSubtitle } from '@/app/[courseSlug]/[curriculumSlug]/components/subject-type-subtitle'
 import { AnimatePresence, motion } from 'motion/react'
 
-type CurriculumInformationsProps = ComponentProps<'div'>
+type CurriculumInformationsProps = ComponentProps<'div'> & {
+  savedCoursePath?: string
+}
 
 type InfoPillProps = {
   label: string
@@ -30,9 +33,9 @@ function InfoPill({
   return (
     <button
       className={cn(
-        'bg-accent border-border flex size-fit cursor-pointer items-center gap-0.5 rounded-full border px-2 py-1 pl-1.5',
+        'bg-accent border-border flex h-9 w-fit items-center gap-0.5 rounded-full border px-2.5 pl-2',
         className,
-        postIcon && 'pr-1.5',
+        postIcon && 'pr-2',
       )}
       {...rest}
     >
@@ -46,11 +49,16 @@ function InfoPill({
 }
 
 export function CurriculumInformations({
+  savedCoursePath,
   className,
   ...rest
 }: CurriculumInformationsProps) {
   const [showBranchs, setShowBranchs] = useState(false)
   const { selectedCourse, selectedCurriculum } = useCourse()
+
+  const curriculumIcon = (
+    <HourglassIcon weight="bold" className="text-accent-foreground/80 size-4" />
+  )
 
   return (
     <div
@@ -68,7 +76,7 @@ export function CurriculumInformations({
           </strong>
         </div>
         <Link href="/cursos">
-          <Button variant="ghost" size="icon">
+          <Button variant="ghost" size="icon" aria-label="Escolher outro curso">
             <CaretUpDownIcon
               weight="bold"
               className="text-muted-foreground/70 size-5"
@@ -79,28 +87,36 @@ export function CurriculumInformations({
 
       {selectedCurriculum && (
         <div className="flex gap-1">
-          <InfoPill
-            label={selectedCurriculum?.period}
-            icon={
-              <HourglassIcon
-                weight="bold"
-                className="text-accent-foreground/80 size-4"
-              />
-            }
-          />
-          <InfoPill
-            label={selectedCurriculum?.city}
-            icon={
-              <MapPinIcon
-                weight="bold"
-                className="text-accent-foreground/80 size-4"
-              />
-            }
-          />
+          {selectedCourse && selectedCourse.curriculumStructures.length > 1 ? (
+            <CurriculumPicker
+              course={selectedCourse}
+              currentSlug={selectedCurriculum.slug}
+              savedCoursePath={savedCoursePath}
+              align="start"
+              trigger={
+                <InfoPill
+                  label={`Grade ${selectedCurriculum.period}`}
+                  aria-label={`Grade ${selectedCurriculum.period}, trocar`}
+                  icon={curriculumIcon}
+                  postIcon={
+                    <CaretDownIcon
+                      weight="bold"
+                      className="text-muted-foreground/70 size-4"
+                    />
+                  }
+                />
+              }
+            />
+          ) : (
+            <InfoPill
+              label={`Grade ${selectedCurriculum.period}`}
+              icon={curriculumIcon}
+            />
+          )}
           <InfoPill
             label="Vertentes"
             icon={
-              <MapPinIcon
+              <TagIcon
                 weight="bold"
                 className="text-accent-foreground/80 size-4"
               />
