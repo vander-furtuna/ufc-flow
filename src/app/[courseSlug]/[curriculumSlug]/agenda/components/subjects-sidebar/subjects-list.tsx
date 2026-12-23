@@ -11,6 +11,7 @@ import { Line } from '@/components/title'
 import { Button } from '@/components/ui/button'
 import { ChecksIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
+import { getDurations, getSemesters } from '@/utils/subject-groups'
 import { useMemo } from 'react'
 import { VisualSettings } from './visual-settings'
 
@@ -62,8 +63,7 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
     if (!mappedSubjects) return []
 
     if (groupBy === 'semester') {
-      const semestersValues = Array.from({ length: 10 }, (_, i) => i + 1)
-      return semestersValues
+      return getSemesters(mappedSubjects)
         .map((period) => {
           const subjectsInPeriod = mappedSubjects.filter(
             (subject) => subject.semester === period,
@@ -119,8 +119,7 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
     }
 
     if (groupBy === 'duration') {
-      const durations = [32, 48, 64, 160]
-      return durations
+      return getDurations(mappedSubjects)
         .map((duration) => {
           const subjectsInDuration = mappedSubjects.filter(
             (subject) => subject.duration === duration,

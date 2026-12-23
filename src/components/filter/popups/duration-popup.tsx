@@ -7,7 +7,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover'
+import { useCourse } from '@/contexts/course'
 import { useFilter } from '@/contexts/filter'
+import { getDurations } from '@/utils/subject-groups'
 
 import { ClearButton } from './clear-button'
 import { PopupTrigger } from './popup-trigger'
@@ -16,7 +18,11 @@ export function DurationPopup() {
   const { durationFilter, changeDurationFilter, setDurationFilter } =
     useFilter()
 
-  const durationOptions = useMemo(() => [32, 48, 64, 96], [])
+  const { selectedCurriculum } = useCourse()
+  const durationOptions = useMemo(
+    () => getDurations(selectedCurriculum?.subjects),
+    [selectedCurriculum],
+  )
 
   const handleCheckDuration = useCallback(
     (duration: string, checked: boolean) => {
@@ -47,11 +53,11 @@ export function DurationPopup() {
         <strong className="text-center text-slate-600 dark:text-slate-100">
           Duração
         </strong>
-        <form className="flex flex-wrap justify-center gap-x-8 gap-y-4">
+        <form className="mx-auto grid grid-cols-2 gap-x-6 gap-y-4">
           {durationOptions.map((duration) => (
             <fieldset
               key={duration}
-              className="flex items-center justify-center gap-2 rounded-md"
+              className="flex items-center justify-start gap-2 rounded-md"
             >
               <FilterCheckbox
                 onCheckedChange={handleCheckDuration}

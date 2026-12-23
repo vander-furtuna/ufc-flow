@@ -1,4 +1,5 @@
 import { useCourse } from '@/contexts/course'
+import { getSemesters } from '@/utils/subject-groups'
 import { useMemo } from 'react'
 import { SubjectViewBase } from './subject-view-base'
 
@@ -6,8 +7,8 @@ export function SemesterView() {
   const { filteredSubjects } = useCourse()
 
   const semestersValues = useMemo(
-    () => Array.from({ length: 10 }, (_, i) => i + 1),
-    [],
+    () => getSemesters(filteredSubjects),
+    [filteredSubjects],
   )
 
   return semestersValues.map((period) => {
