@@ -9,6 +9,7 @@ import {
   GraduationCapIcon,
   LightningIcon,
   MusicNotesIcon,
+  StethoscopeIcon,
   ToothIcon,
   type IconProps,
 } from '@phosphor-icons/react'
@@ -22,6 +23,7 @@ const COURSE_ICONS_MAP: Record<string, ComponentType<IconProps>> = {
   'dollar-sign': CurrencyDollarIcon,
   music: MusicNotesIcon,
   tooth: ToothIcon,
+  stethoscope: StethoscopeIcon,
 }
 
 export interface CourseDynamicIconProps extends IconProps {

@@ -6,6 +6,7 @@ export type CourseIconName =
   | 'dollar-sign'
   | 'music'
   | 'tooth'
+  | 'stethoscope'
   | (string & {})
 
 export type Nature =
