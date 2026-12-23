@@ -19743,7 +19743,7 @@ export const COURSES_DATA: Course[] = [
     name: 'Odontologia',
     slug: 'odontologia-ufc-sobral',
     icon: 'tooth',
-    color: '#14b8a6',
+    color: '#ef4444',
     isActive: true,
     curriculumStructures: [
       {
