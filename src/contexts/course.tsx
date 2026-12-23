@@ -12,6 +12,7 @@ import {
 import { COURSES_DATA } from '@/data/courses'
 import type { Course, CurriculumStructure, Subject } from '@/types/course'
 import { normalizeWords } from '@/utils/normalize-words'
+import { getUnscheduledElectives } from '@/utils/subject-groups'
 
 import { useFilter } from './filter'
 import { useRouter } from 'next/navigation'
@@ -22,6 +23,8 @@ type CourseContextType = {
   selectedCurriculum: CurriculumStructure | null
   selectedSubjects: Subject[]
   filteredSubjects: Subject[]
+  /** Códigos das optativas sem semestre sugerido */
+  unscheduledElectives: Set<string>
   selectedSubject: Subject | null
   isCourseLoading: boolean
   selectCourseBySlug: (slug: string) => void
@@ -140,6 +143,11 @@ export function CourseProvider({
     [courses],
   )
 
+  const unscheduledElectives = useMemo(
+    () => getUnscheduledElectives(selectedCurriculum?.subjects),
+    [selectedCurriculum],
+  )
+
   const filteredSubjects = useMemo(() => {
     if (!selectedCurriculum) return []
 
@@ -175,7 +183,11 @@ export function CourseProvider({
         return false
       }
 
-      if (hasSemesterFilter && !semesterFilter.includes(subject.semester)) {
+      if (
+        hasSemesterFilter &&
+        (unscheduledElectives.has(subject.code) ||
+          !semesterFilter.includes(subject.semester))
+      ) {
         return false
       }
 
@@ -194,6 +206,7 @@ export function CourseProvider({
     branchFilter,
     semesterFilter,
     natureFilter,
+    unscheduledElectives,
   ])
 
   const value = useMemo(
@@ -204,6 +217,7 @@ export function CourseProvider({
       selectedSubjects,
       selectedSubject,
       filteredSubjects,
+      unscheduledElectives,
       isCourseLoading,
       selectCourseBySlug,
       selectCurriculumBySlug,
@@ -218,6 +232,7 @@ export function CourseProvider({
       selectedSubjects,
       selectedSubject,
       filteredSubjects,
+      unscheduledElectives,
       isCourseLoading,
       selectCourseBySlug,
       selectCurriculumBySlug,

@@ -43,8 +43,12 @@ export function Sidebar() {
     setSemesterFilter,
     setDurationFilter,
   } = useFilter()
-  const { selectedSubject, selectedCurriculum, setSelectedSubject } =
-    useCourse()
+  const {
+    selectedSubject,
+    selectedCurriculum,
+    setSelectedSubject,
+    unscheduledElectives,
+  } = useCourse()
 
   const colors =
     selectedCurriculum?.branchs
@@ -171,13 +175,19 @@ export function Sidebar() {
                   isActive={natureFilter.includes(selectedSubject.nature)}
                   onClick={() => setNatureFilter([selectedSubject.nature])}
                 />
-                <Pill
-                  Icon={<CalendarBlankIcon weight="bold" className="size-4" />}
-                  label={`${selectedSubject.semester}º`}
-                  colors={glowColor}
-                  isActive={semesterFilter.includes(selectedSubject.semester)}
-                  onClick={() => setSemesterFilter([selectedSubject.semester])}
-                />
+                {!unscheduledElectives.has(selectedSubject.code) && (
+                  <Pill
+                    Icon={
+                      <CalendarBlankIcon weight="bold" className="size-4" />
+                    }
+                    label={`${selectedSubject.semester}º`}
+                    colors={glowColor}
+                    isActive={semesterFilter.includes(selectedSubject.semester)}
+                    onClick={() =>
+                      setSemesterFilter([selectedSubject.semester])
+                    }
+                  />
+                )}
                 <Pill
                   Icon={<ClockIcon weight="bold" className="size-4" />}
                   label={`${selectedSubject.duration}h`}

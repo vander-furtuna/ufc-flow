@@ -11,18 +11,26 @@ import { Line } from '@/components/title'
 import { Button } from '@/components/ui/button'
 import { ChecksIcon } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
-import { getDurations, getSemesters } from '@/utils/subject-groups'
+import {
+  getDurations,
+  getRequiredElectiveHours,
+  getSemesters,
+} from '@/utils/subject-groups'
 import { useMemo } from 'react'
 import { VisualSettings } from './visual-settings'
 
 type SubjectGroup = {
   key: string
   title: string
+  description?: string
   subjects: (Subject & { isActive: boolean })[]
 }
 
+const ELECTIVES_KEY = 'electives'
+
 export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
-  const { filteredSubjects, selectedCurriculum } = useCourse()
+  const { filteredSubjects, selectedCurriculum, unscheduledElectives } =
+    useCourse()
   const { groupBy, availability, highlightUnavailable } = useTools()
   const { currentClassGroup } = useClass()
   const { completedSubjects, toggleSubjectsCompleted } = useSchedule()
@@ -63,9 +71,17 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
     if (!mappedSubjects) return []
 
     if (groupBy === 'semester') {
-      return getSemesters(mappedSubjects)
+      const scheduledSubjects = mappedSubjects.filter(
+        (subject) => !unscheduledElectives.has(subject.code),
+      )
+      const electives = mappedSubjects.filter((subject) =>
+        unscheduledElectives.has(subject.code),
+      )
+      const requiredHours = getRequiredElectiveHours(selectedCurriculum)
+
+      const semesterGroups = getSemesters(scheduledSubjects)
         .map((period) => {
-          const subjectsInPeriod = mappedSubjects.filter(
+          const subjectsInPeriod = scheduledSubjects.filter(
             (subject) => subject.semester === period,
           )
           if (subjectsInPeriod.length === 0) return null
@@ -76,6 +92,19 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
           }
         })
         .filter((g) => g !== null) as SubjectGroup[]
+
+      if (electives.length === 0) return semesterGroups
+      return [
+        ...semesterGroups,
+        {
+          key: ELECTIVES_KEY,
+          title: 'Optativas',
+          description:
+            requiredHours &&
+            `O curso exige pelo menos ${requiredHours} h de optativas.`,
+          subjects: electives,
+        },
+      ] as SubjectGroup[]
     }
 
     if (groupBy === 'branch') {
@@ -135,13 +164,13 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
     }
 
     return []
-  }, [mappedSubjects, groupBy, selectedCurriculum])
+  }, [mappedSubjects, groupBy, selectedCurriculum, unscheduledElectives])
 
   return (
     <>
       <VisualSettings />
 
-      {groups.map(({ key, title, subjects }) => {
+      {groups.map(({ key, title, description, subjects }) => {
         const subjectCodes = subjects.map((s) => s.code)
         const areAllCompleted =
           subjectCodes.length > 0 &&
@@ -158,7 +187,7 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
                   <Line />
                 </div>
               )}
-              {groupBy === 'semester' && (
+              {groupBy === 'semester' && key !== ELECTIVES_KEY && (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -182,6 +211,11 @@ export function SubjectsList({ showLine = true }: { showLine?: boolean }) {
                 </Button>
               )}
             </div>
+            {description && (
+              <p className="text-muted-foreground -mt-1 text-sm">
+                {description}
+              </p>
+            )}
             <div className="flex w-full flex-col gap-2">
               {subjects.map((subject, index) => {
                 const colors = selectedCurriculum?.branchs

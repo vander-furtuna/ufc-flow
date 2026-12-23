@@ -1,28 +1,44 @@
 import { useCourse } from '@/contexts/course'
-import { getSemesters } from '@/utils/subject-groups'
+import { getRequiredElectiveHours, getSemesters } from '@/utils/subject-groups'
 import { useMemo } from 'react'
 import { SubjectViewBase } from './subject-view-base'
 
 export function SemesterView() {
-  const { filteredSubjects } = useCourse()
+  const { filteredSubjects, selectedCurriculum, unscheduledElectives } =
+    useCourse()
 
-  const semestersValues = useMemo(
-    () => getSemesters(filteredSubjects),
-    [filteredSubjects],
+  const scheduledSubjects = useMemo(
+    () => filteredSubjects.filter((s) => !unscheduledElectives.has(s.code)),
+    [filteredSubjects, unscheduledElectives],
   )
 
-  return semestersValues.map((period) => {
-    if (filteredSubjects.some((course) => course.semester === period)) {
-      return (
+  const electives = useMemo(
+    () => filteredSubjects.filter((s) => unscheduledElectives.has(s.code)),
+    [filteredSubjects, unscheduledElectives],
+  )
+
+  const requiredHours = getRequiredElectiveHours(selectedCurriculum)
+
+  return (
+    <>
+      {getSemesters(scheduledSubjects).map((period) => (
         <SubjectViewBase
           key={period}
           title={`${period}º PERÍODO`}
-          subjects={filteredSubjects.filter(
+          subjects={scheduledSubjects.filter(
             (subject) => subject.semester === period,
           )}
         />
-      )
-    }
-    return null
-  })
+      ))}
+
+      <SubjectViewBase
+        title="OPTATIVAS"
+        description={
+          requiredHours &&
+          `O curso exige pelo menos ${requiredHours} h de optativas.`
+        }
+        subjects={electives}
+      />
+    </>
+  )
 }

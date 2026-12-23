@@ -15,10 +15,15 @@ import { ClearButton } from './clear-button'
 import { PopupTrigger } from './popup-trigger'
 
 export function SemesterPopup() {
-  const { selectedCurriculum } = useCourse()
+  const { selectedCurriculum, unscheduledElectives } = useCourse()
   const semesters = useMemo(
-    () => getSemesters(selectedCurriculum?.subjects),
-    [selectedCurriculum],
+    () =>
+      getSemesters(
+        selectedCurriculum?.subjects.filter(
+          (subject) => !unscheduledElectives.has(subject.code),
+        ),
+      ),
+    [selectedCurriculum, unscheduledElectives],
   )
 
   const { semesterFilter, changeSemesterFilter, setSemesterFilter } =
