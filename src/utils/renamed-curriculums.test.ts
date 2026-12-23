@@ -18,6 +18,13 @@ test('o endereço antigo de Econômicas leva ao novo, em qualquer página', () =
   )
 })
 
+test('o endereço antigo de Psicologia leva ao novo', () => {
+  assert.equal(
+    getRenamedPath('/psicologia-ufc-sobral/2025-1/agenda'),
+    '/psicologia-ufc-sobral/2026-1/agenda',
+  )
+})
+
 test('os outros endereços não mudam', () => {
   assert.equal(getRenamedPath('/'), null)
   assert.equal(getRenamedPath('/cursos'), null)
