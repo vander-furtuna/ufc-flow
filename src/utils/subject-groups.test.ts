@@ -76,7 +76,7 @@ describe('getUnscheduledElectives', () => {
   })
 
   it('deixa as obrigatórias de cada ênfase no semestre delas', () => {
-    const { subjects } = curriculumOf('psicologia-ufc-sobral', '2025-1')
+    const { subjects } = curriculumOf('psicologia-ufc-sobral', '2026-1')
     const electives = getUnscheduledElectives(subjects)
     const mandatory = ['PSI0037', 'PSI0208', 'PSI0209', 'PSI0210']
     assert.equal(electives.size, 109)
@@ -101,7 +101,7 @@ describe('getRequiredElectiveHours', () => {
 
   it('fica indefinido quando o total inclui componentes obrigatórios', () => {
     const medicine = curriculumOf('medicina-ufc-sobral', '2024-1')
-    const psychology = curriculumOf('psicologia-ufc-sobral', '2025-1')
+    const psychology = curriculumOf('psicologia-ufc-sobral', '2026-1')
     assert.equal(getRequiredElectiveHours(medicine), undefined)
     assert.equal(getRequiredElectiveHours(psychology), undefined)
   })
@@ -121,7 +121,7 @@ describe('getChoiceRule', () => {
   })
 
   it('usa "pelo menos" sem máximo e cita a ênfase do grupo', () => {
-    const [rule] = rulesOf('psicologia-ufc-sobral', '2025-1').filter(Boolean)
+    const [rule] = rulesOf('psicologia-ufc-sobral', '2026-1').filter(Boolean)
     assert.equal(
       rule,
       'Escolha pelo menos 1 de 3. Só para a ênfase Processos Clínicos e Atenção à Saúde.',
