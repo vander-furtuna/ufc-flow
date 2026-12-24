@@ -1,6 +1,9 @@
 import type { CurriculumStructure } from '../types/course'
 
-type Curriculum = Pick<CurriculumStructure, 'slug' | 'effectiveTerm'>
+type Curriculum = Pick<
+  CurriculumStructure,
+  'slug' | 'effectiveTerm' | 'isCurrent'
+>
 
 /** O semestre antes de "2024.1" é "2023.2" */
 function getPreviousTerm(term: string) {
@@ -21,8 +24,12 @@ export function getEffectivePeriod(
   if (!start) return null
 
   const others = curriculums.filter(({ slug }) => slug !== curriculum.slug)
-  // Uma grade sem data pode ter vindo logo depois desta
-  if (others.some(({ effectiveTerm }) => !effectiveTerm)) return null
+  // Uma grade sem data pode ter vindo logo depois desta, se ela não é a vigente
+  if (
+    !curriculum.isCurrent &&
+    others.some(({ effectiveTerm }) => !effectiveTerm)
+  )
+    return null
 
   const [next] = others
     .flatMap(({ effectiveTerm }) => effectiveTerm ?? [])

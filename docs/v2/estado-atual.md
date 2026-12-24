@@ -266,6 +266,7 @@ A `main` foi apagada no remoto (D20). As branches já mescladas ficam por enquan
   - Visão Mapa, com a apresentação do Floy, seção "Optativas", grupos de escolha e painéis de filtros e visualização.
   - Nova seleção de curso. Diferente da v1, o curso do estudante vem da matrícula quando ela existe.
   - No celular, o cabeçalho da grade mostra só o símbolo do Flow, para caberem o semestre, o sino e a conta.
+- **Psicologia 2026.1** (branch `feature/psicologia-2026-1`, D112): nome e endereço da EC nova iguais aos do SIGAA, com migration e redirecionamento.
 - **Modelagem v2 fechada** ([modelagem.md](modelagem.md)), com 97 decisões (D1–D97) e 11 lacunas resolvidas (L1–L11).
 - **39 telas desenhadas** para desktop, mobile e extensão ([telas.md](telas.md)).
 

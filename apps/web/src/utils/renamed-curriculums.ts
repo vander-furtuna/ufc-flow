@@ -11,6 +11,12 @@ const RENAMED_CURRICULUMS: (CurriculumKey & { renamedTo: string })[] = [
     curriculumSlug: '2005-1',
     renamedTo: '2025-1',
   },
+  // O código no SIGAA é 2026.1; o Flow usava o período em que ela entrou em vigor
+  {
+    courseSlug: 'psicologia-ufc-sobral',
+    curriculumSlug: '2025-1',
+    renamedTo: '2026-1',
+  },
 ]
 
 /** O endereço atual da grade, ou `null` se ele não mudou */

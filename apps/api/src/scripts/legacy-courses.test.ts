@@ -60,6 +60,10 @@ describe('legacyToImport', () => {
       code: '2023.1A',
       effectiveTerm: '2026.2',
     })
+    expect(terms('psicologia-ufc-sobral', '2026.1')).toEqual({
+      code: '2026.1',
+      effectiveTerm: '2025.1',
+    })
     expect(terms('ciencias-economicas', '2025.1')).toEqual({
       code: '2025.1',
       effectiveTerm: '2025.1',

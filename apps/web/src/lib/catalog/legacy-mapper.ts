@@ -139,8 +139,8 @@ function toStructure(
     slug: curriculum.slug,
     city,
     isCurrent: curriculum.isCurrent,
-    // Sem reimportar, o vigor de uma EC antiga é só uma cópia do nome (D109)
-    ...(curriculum.needsReimport
+    // Sem reimportar, o vigor igual ao código é só uma cópia dele (D109)
+    ...(curriculum.needsReimport && curriculum.effectiveTerm === curriculum.code
       ? {}
       : { effectiveTerm: curriculum.effectiveTerm }),
     minTotalHours: header.minTotalHours,
