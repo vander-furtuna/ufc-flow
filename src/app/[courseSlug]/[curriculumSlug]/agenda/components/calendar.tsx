@@ -4,7 +4,7 @@ import { useSchedule } from '@/contexts/schedule'
 import { useClass } from '@/contexts/class'
 import { useCourse } from '@/contexts/course'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import { dayToColIndex } from '@/utils/day-to-col'
+import { dayToColIndex, getWeekColumnCount } from '@/utils/day-to-col'
 import { timeToMinutes } from '@/utils/time-to-minutes'
 import { cva } from 'class-variance-authority'
 import {
@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { SelectedSubjectDialog } from './selected-subject-dialog'
+import { cn } from '@/lib/utils'
 import type { Subject } from '@/types/course'
 import { courseAbbreviation, findSubjectInCourses } from '@/utils/cross-course'
 
@@ -32,8 +33,15 @@ const HEADER_HEIGHT = 40
 const startHour = 7
 const endHour = 22
 
-const days = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']
-const shortDays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex']
+const WEEK = [
+  { name: 'Segunda', shortName: 'Seg' },
+  { name: 'Terça', shortName: 'Ter' },
+  { name: 'Quarta', shortName: 'Qua' },
+  { name: 'Quinta', shortName: 'Qui' },
+  { name: 'Sexta', shortName: 'Sex' },
+  { name: 'Sábado', shortName: 'Sáb' },
+  { name: 'Domingo', shortName: 'Dom' },
+]
 
 const hourSlots = Array.from(
   { length: endHour - startHour + 1 },
@@ -85,6 +93,23 @@ export function Calendar({ ref, ...props }: CalendarProps) {
     null,
   )
 
+  // Sábado e domingo só aparecem quando a agenda tem aula neles
+  const days = WEEK.slice(
+    0,
+    getWeekColumnCount(
+      scheduleClasses.flatMap((cls) => cls.schedule.map((slot) => slot.day)),
+    ),
+  )
+  const hasWeekend = days.length > 5
+  // Com mais colunas, cada uma pode ficar mais estreita antes de rolar
+  const minColumnWidth = isMobile
+    ? hasWeekend
+      ? 52
+      : 60
+    : hasWeekend
+      ? 130
+      : 160
+
   return (
     <section
       className="bg-background border-border/80 flex h-full flex-col overflow-hidden rounded-b-md border md:rounded-lg"
@@ -95,7 +120,7 @@ export function Calendar({ ref, ...props }: CalendarProps) {
         className="bg-background calendar-scrollbar relative grid flex-1 overflow-auto"
         ref={ref as React.RefObject<HTMLDivElement>}
         style={{
-          gridTemplateColumns: `${isMobile ? '36px' : '60px'} repeat(5, minmax(${isMobile ? 60 : 160}px, 1fr))`,
+          gridTemplateColumns: `${isMobile ? '36px' : '60px'} repeat(${days.length}, minmax(${minColumnWidth}px, 1fr))`,
           gridTemplateRows: `${HEADER_HEIGHT}px repeat(${hourSlots.length}, minmax(${MIN_ROW_HEIGHT}px, 1fr))`,
         }}
       >
@@ -103,14 +128,14 @@ export function Calendar({ ref, ...props }: CalendarProps) {
           <ClockIcon weight="bold" className="size-5 text-gray-400" />
         </div>
 
-        {(isMobile ? shortDays : days).map((d, i) => (
+        {days.map(({ name, shortName }, i) => (
           <div
-            key={d}
+            key={name}
             className="bg-accent/70 border-border/80 sticky top-0 z-30 flex items-center justify-center border-r border-b backdrop-blur-lg last:border-r-0"
             style={{ gridRow: 1, gridColumn: i + 2 }}
           >
             <span className="text-foreground/90 text-xs font-bold tracking-wide uppercase">
-              {d}
+              {isMobile ? shortName : name}
             </span>
           </div>
         ))}
@@ -221,9 +246,12 @@ export function Calendar({ ref, ...props }: CalendarProps) {
                   >
                     <DropdownMenuTrigger asChild>
                       <div
-                        className={cardContainerVariants({
-                          color: slot.classInfo.color,
-                        })}
+                        className={cn(
+                          cardContainerVariants({
+                            color: slot.classInfo.color,
+                          }),
+                          hasWeekend && 'max-md:px-1',
+                        )}
                         style={{
                           top: `calc(${topPercent}% + ${CARD_GAP_PX / 2}px)`,
                           height: `calc(${heightPercent}% - ${CARD_GAP_PX}px)`,
