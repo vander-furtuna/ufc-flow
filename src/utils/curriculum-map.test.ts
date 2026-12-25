@@ -2,10 +2,13 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
 import { COURSES_DATA } from '../data/courses.ts'
+import type { Subject } from '../types/course.ts'
 import {
   buildCurriculumMap,
   getMapSubjects,
+  getShownTrack,
   getSubjectLinks,
+  LOOSE_TRACK,
 } from './curriculum-map.ts'
 
 const curriculumOf = (courseSlug: string, slug: string) => {
@@ -125,5 +128,61 @@ describe('getSubjectLinks', () => {
     const { requires, unlocks } = getSubjectLinks(dataStructures, subjects)
     assert.equal(requires.length, 1)
     assert.equal(unlocks.length, 9)
+  })
+})
+
+describe('getShownTrack', () => {
+  const [mandatory, elective, loose] = curriculumOf(
+    'engenharia-de-computacao-ufc-sobral',
+    '2006-2',
+  ).subjects as [Subject, Subject, Subject]
+  const lane = (key: string, subject: Subject) => ({
+    key,
+    title: key,
+    phases: [],
+    mandatoryCount: 1,
+    electiveCount: 0,
+    cells: [[subject]],
+    notes: [undefined],
+  })
+  const map = {
+    columns: [{ semester: 1, label: '1º', hours: 64 }],
+    lanes: [lane('core', mandatory), lane('branch', elective)],
+    loose: [{ key: 'electives', title: 'Optativas', subjects: [loose] }],
+  }
+  const only =
+    (...shown: Subject[]) =>
+    (subjects: Subject[]) =>
+      subjects.filter((subject) => shown.includes(subject))
+
+  it('mantém a trilha escolhida enquanto ela tem disciplinas', () => {
+    const all = only(mandatory, elective, loose)
+    assert.equal(getShownTrack(map, 'branch', all), 'branch')
+    assert.equal(getShownTrack(map, LOOSE_TRACK, all), LOOSE_TRACK)
+  })
+
+  it('sai da escolhida quando o filtro a esvazia', () => {
+    assert.equal(getShownTrack(map, 'core', only(elective, loose)), 'branch')
+    assert.equal(getShownTrack(map, 'core', only(loose)), LOOSE_TRACK)
+    assert.equal(getShownTrack(map, LOOSE_TRACK, only(mandatory)), 'core')
+  })
+
+  it('abre a vertente filtrada, mesmo com disciplinas em comum com outra', () => {
+    const curriculum = curriculumOf(
+      'engenharia-de-computacao-ufc-sobral',
+      '2006-2',
+    )
+    const { lanes, ...rest } = buildCurriculumMap(curriculum)
+    const branches = lanes.filter(({ key }) => key !== 'core')
+    assert.equal(branches.length, 3)
+    for (const { key } of branches) {
+      const ofBranch = (subjects: Subject[]) =>
+        subjects.filter(({ branch }) => branch.includes(key))
+      assert.equal(getShownTrack({ lanes, ...rest }, 'core', ofBranch), key)
+    }
+  })
+
+  it('fica na escolhida quando nenhuma trilha tem disciplinas', () => {
+    assert.equal(getShownTrack(map, 'core', only()), 'core')
   })
 })
