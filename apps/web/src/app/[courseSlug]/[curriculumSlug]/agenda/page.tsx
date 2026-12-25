@@ -1,6 +1,6 @@
 'use client'
 
-import { use, useEffect, useState } from 'react'
+import { use, useEffect, useState, useSyncExternalStore } from 'react'
 import { SubjectsSidebar, type SidebarTab } from './components/subjects-sidebar'
 import { useCourse } from '@/contexts/course'
 import { Calendar } from './components/calendar'
@@ -12,6 +12,8 @@ import {
   setTutorialShown,
 } from '@/storage/local-storage/tutorial'
 
+const noopSubscribe = () => () => {}
+
 export default function SimulationPage({
   params,
 }: {
@@ -20,8 +22,13 @@ export default function SimulationPage({
     curriculumSlug: string
   }>
 }) {
-  const [wasTutorialShown, setWasTutorialShown] =
-    useState<boolean>(getTutorialShown())
+  // Lido direto do localStorage; no servidor conta como visto, para não piscar
+  const hasSeenTutorial = useSyncExternalStore(
+    noopSubscribe,
+    getTutorialShown,
+    () => true,
+  )
+  const [hasStartedTutorial, setHasStartedTutorial] = useState(false)
   const { courseSlug, curriculumSlug } = use(params)
 
   const [tourStep, setTourStep] = useState<number>(-1)
@@ -59,7 +66,7 @@ export default function SimulationPage({
   const startTutorial = () => {
     goToStep(0)
     setTutorialShown()
-    setWasTutorialShown(true)
+    setHasStartedTutorial(true)
 
     const firstSubjectElement = document.getElementById(
       'tour-subject-card',
@@ -102,7 +109,7 @@ export default function SimulationPage({
               )
             }
             startTutorial={startTutorial}
-            wasTutorialShown={wasTutorialShown}
+            wasTutorialShown={hasSeenTutorial || hasStartedTutorial}
             tab={sidebarTab}
             onTabChange={setSidebarTab}
             tourLayout={

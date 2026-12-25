@@ -9,14 +9,17 @@ import { cn } from '@/lib/utils'
 import type { Subject } from '@/types/course'
 import { capitalizeWords } from '@/utils/capitalize-words'
 import { getGradientColor } from '@/utils/get-gradient-color'
-import type { MapColumn, MapLane } from '@/utils/curriculum-map'
+import {
+  getShownTrack,
+  LOOSE_TRACK,
+  type MapColumn,
+  type MapLane,
+} from '@/utils/curriculum-map'
 
 import { SectionTitle } from '../../sidebar/section-title'
 import { SubjectCardSmall } from '../../subject-card-small'
 import { SubjectViewBase } from '../subject-view-base'
 import type { MapState } from './map-view'
-
-const LOOSE_KEY = 'loose'
 
 /** No celular, uma trilha por vez, com a miniatura do curso como menu */
 export function MapTracks({
@@ -31,7 +34,10 @@ export function MapTracks({
 }: MapState) {
   const { selectedSubject } = useCourse()
   const menuRef = useRef<HTMLElement>(null)
-  const [trackKey, setTrackKey] = useState(map.lanes[0]?.key ?? LOOSE_KEY)
+  const [chosenTrack, setChosenTrack] = useState(
+    map.lanes[0]?.key ?? LOOSE_TRACK,
+  )
+  const trackKey = getShownTrack(map, chosenTrack, getVisible)
 
   const lane = map.lanes.find(({ key }) => key === trackKey)
   const looseCount = getVisible(map.loose.flatMap((g) => g.subjects)).length
@@ -58,14 +64,14 @@ export function MapTracks({
   }, [focused, focus])
 
   const openTrack = (key: string) => {
-    setTrackKey(key)
+    setChosenTrack(key)
     focus(null)
   }
 
   const goTo = (subject: Subject) => {
     const isIn = ({ cells }: MapLane) => cells.flat().includes(subject)
     if (!lane || !isIn(lane)) {
-      setTrackKey(map.lanes.find(isIn)?.key ?? LOOSE_KEY)
+      setChosenTrack(map.lanes.find(isIn)?.key ?? LOOSE_TRACK)
     }
     focus(subject)
   }
@@ -80,7 +86,7 @@ export function MapTracks({
 
   const rowClassName = (key: string) =>
     cn(
-      'min-h-11 w-full items-center gap-x-[3px] rounded-md border border-transparent px-2 py-1 text-left text-[13px] font-medium',
+      'min-h-11 w-full items-center gap-x-[3px] rounded-md border border-transparent px-2 py-1 text-left text-[13px] font-medium disabled:text-muted-foreground',
       key === trackKey && 'border-border bg-accent',
     )
 
@@ -107,6 +113,8 @@ export function MapTracks({
             key={key}
             type="button"
             aria-pressed={key === trackKey}
+            // Sem nada para mostrar com os filtros de agora
+            disabled={getVisible(cells.flat()).length === 0}
             onClick={() => openTrack(key)}
             className={cn('grid', rowClassName(key))}
             style={grid}
@@ -144,9 +152,9 @@ export function MapTracks({
         {looseCount > 0 && (
           <button
             type="button"
-            aria-pressed={trackKey === LOOSE_KEY}
-            onClick={() => openTrack(LOOSE_KEY)}
-            className={cn('flex justify-between', rowClassName(LOOSE_KEY))}
+            aria-pressed={trackKey === LOOSE_TRACK}
+            onClick={() => openTrack(LOOSE_TRACK)}
+            className={cn('flex justify-between', rowClassName(LOOSE_TRACK))}
           >
             Sem semestre definido
             <span className="font-normal text-muted-foreground">

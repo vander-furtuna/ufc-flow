@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
+import type { Subject } from '@/types/course'
+
 import { COURSES_DATA } from './__fixtures__/courses'
 import {
   buildCurriculumMap,
   getMapSubjects,
+  getShownTrack,
   getSubjectLinks,
+  LOOSE_TRACK,
 } from './curriculum-map'
 
 const curriculumOf = (courseSlug: string, slug: string) => {
@@ -115,5 +119,46 @@ describe('getSubjectLinks', () => {
     const { requires, unlocks } = getSubjectLinks(dataStructures, subjects)
     expect(requires.length).toBe(1)
     expect(unlocks.length).toBe(9)
+  })
+})
+
+describe('getShownTrack', () => {
+  const [mandatory, elective, loose] = curriculumOf(
+    'engenharia-de-computacao-ufc-sobral',
+    '2006-2',
+  ).subjects as [Subject, Subject, Subject]
+  const lane = (key: string, subject: Subject) => ({
+    key,
+    title: key,
+    phases: [],
+    mandatoryCount: 1,
+    electiveCount: 0,
+    cells: [[subject]],
+    notes: [undefined],
+  })
+  const map = {
+    columns: [{ semester: 1, label: '1º', hours: 64 }],
+    lanes: [lane('core', mandatory), lane('branch', elective)],
+    loose: [{ key: 'electives', title: 'Optativas', subjects: [loose] }],
+  }
+  const only =
+    (...shown: Subject[]) =>
+    (subjects: Subject[]) =>
+      subjects.filter((subject) => shown.includes(subject))
+
+  it('mantém a trilha escolhida enquanto ela tem disciplinas', () => {
+    const all = only(mandatory, elective, loose)
+    expect(getShownTrack(map, 'branch', all)).toBe('branch')
+    expect(getShownTrack(map, LOOSE_TRACK, all)).toBe(LOOSE_TRACK)
+  })
+
+  it('vai para a primeira com disciplinas quando o filtro esvazia a escolhida', () => {
+    expect(getShownTrack(map, 'core', only(elective, loose))).toBe('branch')
+    expect(getShownTrack(map, 'core', only(loose))).toBe(LOOSE_TRACK)
+    expect(getShownTrack(map, LOOSE_TRACK, only(mandatory))).toBe('core')
+  })
+
+  it('fica na escolhida quando nenhuma trilha tem disciplinas', () => {
+    expect(getShownTrack(map, 'core', only())).toBe('core')
   })
 })

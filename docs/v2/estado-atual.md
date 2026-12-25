@@ -267,6 +267,10 @@ A `main` foi apagada no remoto (D20). As branches já mescladas ficam por enquan
   - Nova seleção de curso. Diferente da v1, o curso do estudante vem da matrícula quando ela existe.
   - No celular, o cabeçalho da grade mostra só o símbolo do Flow, para caberem o semestre, o sino e a conta.
 - **Psicologia 2026.1** (branch `feature/psicologia-2026-1`, D112): nome e endereço da EC nova iguais aos do SIGAA, com migration e redirecionamento.
+- **Ajustes no Mapa e na agenda** (branch `fix/mapa-sabado-tutorial`), da verificação própria da `develop`:
+  - Mapa no celular: quando os filtros esvaziam a trilha aberta, aparece a primeira que ainda tem disciplinas, e as vazias ficam desativadas.
+  - Agenda: sábado e domingo ganham coluna quando há aula neles; sem isso, a semana continua de segunda a sexta.
+  - O aviso do tutorial da agenda é lido só no navegador, sem a diferença de hidratação.
 - **Modelagem v2 fechada** ([modelagem.md](modelagem.md)), com 97 decisões (D1–D97) e 11 lacunas resolvidas (L1–L11).
 - **39 telas desenhadas** para desktop, mobile e extensão ([telas.md](telas.md)).
 
