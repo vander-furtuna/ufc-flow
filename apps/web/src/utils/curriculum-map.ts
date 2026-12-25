@@ -239,6 +239,28 @@ export function buildCurriculumMap(
   }
 }
 
+/** Trilha das disciplinas sem semestre definido */
+export const LOOSE_TRACK = 'loose'
+
+/**
+ * A trilha a mostrar no celular, onde só cabe uma por vez. Se os filtros
+ * esvaziam a escolhida, vale a primeira que ainda tem alguma disciplina.
+ */
+export function getShownTrack(
+  { lanes, loose }: CurriculumMap,
+  chosen: string,
+  getVisible: (subjects: Subject[]) => Subject[],
+): string {
+  const tracks = [
+    ...lanes.map(({ key, cells }) => ({ key, subjects: cells.flat() })),
+    { key: LOOSE_TRACK, subjects: loose.flatMap((group) => group.subjects) },
+  ].filter(({ subjects }) => getVisible(subjects).length > 0)
+
+  return tracks.some(({ key }) => key === chosen)
+    ? chosen
+    : (tracks[0]?.key ?? chosen)
+}
+
 /** Todas as disciplinas do mapa, sem repetir as que estão em duas trilhas */
 export function getMapSubjects({ lanes, loose }: CurriculumMap): Subject[] {
   return [
