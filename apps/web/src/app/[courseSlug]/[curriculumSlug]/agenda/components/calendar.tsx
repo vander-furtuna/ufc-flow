@@ -4,7 +4,7 @@ import { useSchedule } from '@/contexts/schedule'
 import { useClass } from '@/contexts/class'
 import { useCourse } from '@/contexts/course'
 import { useMediaQuery } from '@/hooks/use-media-query'
-import { dayToColIndex } from '@/utils/day-to-col'
+import { dayToColIndex, getWeekColumnCount } from '@/utils/day-to-col'
 import { timeToMinutes } from '@/utils/time-to-minutes'
 import { cva } from 'class-variance-authority'
 import {
@@ -37,8 +37,15 @@ const HEADER_HEIGHT = 44
 const startHour = 7
 const endHour = 22
 
-const days = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta']
-const shortDays = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex']
+const WEEK = [
+  { name: 'Segunda', shortName: 'Seg' },
+  { name: 'Terça', shortName: 'Ter' },
+  { name: 'Quarta', shortName: 'Qua' },
+  { name: 'Quinta', shortName: 'Qui' },
+  { name: 'Sexta', shortName: 'Sex' },
+  { name: 'Sábado', shortName: 'Sáb' },
+  { name: 'Domingo', shortName: 'Dom' },
+]
 
 const hourSlots = Array.from(
   { length: endHour - startHour + 1 },
@@ -79,10 +86,12 @@ const cardContainerVariants = cva(
 
 // Blocos estreitos do celular: palavras longas abreviadas, como no mockup
 // Mobile-Agenda ("Sistemas Operac.", "Intelig. Computac.")
-const abbreviate = (name: string) =>
+const abbreviate = (name: string, maxLength: number) =>
   titleCase(name)
     .split(' ')
-    .map((word) => (word.length > 9 ? `${word.slice(0, 7)}.` : word))
+    .map((word) =>
+      word.length > maxLength ? `${word.slice(0, maxLength - 2)}.` : word,
+    )
     .join(' ')
 
 // "08:00" vira "8"; "13:30" fica igual (blocos estreitos do celular)
@@ -110,6 +119,23 @@ export function Calendar({ ref, ...props }: CalendarProps) {
     null,
   )
 
+  // Sábado e domingo só aparecem quando a agenda tem aula neles
+  const days = WEEK.slice(
+    0,
+    getWeekColumnCount(
+      scheduleClasses.flatMap((cls) => cls.schedule.map((slot) => slot.day)),
+    ),
+  )
+  const hasWeekend = days.length > 5
+  // Com mais colunas, cada uma pode ficar mais estreita antes de rolar
+  const minColumnWidth = isMobile
+    ? hasWeekend
+      ? 52
+      : 60
+    : hasWeekend
+      ? 130
+      : 160
+
   return (
     <section
       aria-label="Semana"
@@ -121,7 +147,7 @@ export function Calendar({ ref, ...props }: CalendarProps) {
         className="relative grid calendar-scrollbar flex-1 overflow-auto bg-background"
         ref={ref as React.RefObject<HTMLDivElement>}
         style={{
-          gridTemplateColumns: `${isMobile ? '36px' : '60px'} repeat(5, minmax(${isMobile ? 60 : 160}px, 1fr))`,
+          gridTemplateColumns: `${isMobile ? '36px' : '60px'} repeat(${days.length}, minmax(${minColumnWidth}px, 1fr))`,
           gridTemplateRows: `${HEADER_HEIGHT}px repeat(${hourSlots.length}, minmax(${MIN_ROW_HEIGHT}px, 1fr))`,
         }}
       >
@@ -129,14 +155,14 @@ export function Calendar({ ref, ...props }: CalendarProps) {
           <ClockIcon weight="bold" className="size-5 text-gray-400" />
         </div>
 
-        {(isMobile ? shortDays : days).map((d, i) => (
+        {days.map(({ name, shortName }, i) => (
           <div
-            key={d}
+            key={name}
             className="sticky top-0 z-30 flex items-center justify-center border-r border-b bg-muted/80 backdrop-blur-lg last:border-r-0"
             style={{ gridRow: 1, gridColumn: i + 2 }}
           >
             <span className="text-xs font-semibold tracking-[0.06em] text-foreground/90 uppercase">
-              {d}
+              {isMobile ? shortName : name}
             </span>
           </div>
         ))}
@@ -251,6 +277,7 @@ export function Calendar({ ref, ...props }: CalendarProps) {
                           cardContainerVariants({
                             color: slot.classInfo.color,
                           }),
+                          hasWeekend && 'px-1',
                           (slot.classInfo.changed || slot.classInfo.removed) &&
                             'border-2 border-dashed border-amber-500 dark:border-amber-400',
                         )}
@@ -264,7 +291,10 @@ export function Calendar({ ref, ...props }: CalendarProps) {
                           className="line-clamp-3 font-semibold md:text-[13px] md:leading-tight"
                         >
                           {isMobile
-                            ? abbreviate(slot.classInfo.name)
+                            ? abbreviate(
+                                slot.classInfo.name,
+                                hasWeekend ? 7 : 9,
+                              )
                             : titleCase(slot.classInfo.name)}
                         </div>
                         <div className="truncate">
