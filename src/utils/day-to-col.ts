@@ -10,3 +10,12 @@ export const dayToColIndex = (day: string): number => {
   }
   return map[day.toUpperCase()] ?? -1
 }
+
+const WORKWEEK_COLUMNS = 5
+
+/**
+ * Quantas colunas a semana precisa: de segunda a sexta ou, com aula no fim de
+ * semana, até o último dia com aula.
+ */
+export const getWeekColumnCount = (days: string[]): number =>
+  Math.max(WORKWEEK_COLUMNS, ...days.map((day) => dayToColIndex(day) + 1))
